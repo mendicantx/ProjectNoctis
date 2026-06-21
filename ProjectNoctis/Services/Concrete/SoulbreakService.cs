@@ -19,13 +19,15 @@ namespace ProjectNoctis.Services.Concrete
         public ISoulbreakRepository soulbreakRepository;
         public IStatusRepository statusRepository;
         public IZenithAbilityService zenithAbilityService;
+        public IExtraAbilityService extraAbilityService;
         public ICrystalForceAbilityService crystalForceAbilityService;
 
-        public SoulbreakService(ISoulbreakRepository soulbreakRepository, IStatusRepository statusRepository, IZenithAbilityService zenithAbilityService, ICrystalForceAbilityService crystalForceAbilityService)
+        public SoulbreakService(ISoulbreakRepository soulbreakRepository, IStatusRepository statusRepository, IZenithAbilityService zenithAbilityService, IExtraAbilityService extraAbilityService, ICrystalForceAbilityService crystalForceAbilityService)
         {
             this.soulbreakRepository = soulbreakRepository;
             this.statusRepository = statusRepository;
             this.zenithAbilityService = zenithAbilityService;
+            this.extraAbilityService = extraAbilityService;
             this.crystalForceAbilityService = crystalForceAbilityService;
         }
 
@@ -61,6 +63,7 @@ namespace ProjectNoctis.Services.Concrete
                 AddBurstCommandsToSoulbreak(newSoulbreak);
                 AddBraveCommandsToSoulbreak(newSoulbreak);
                 AddZenithAbilitiesToSoulbreak(newSoulbreak);
+                AddExtraAbilitiesToSoulbreak(newSoulbreak);
                 AddCrystalForceAbilitiesToSoulbreak(newSoulbreak);
 
                 newSoulbreaks.Add(newSoulbreak);
@@ -326,6 +329,11 @@ namespace ProjectNoctis.Services.Concrete
         public void AddZenithAbilitiesToSoulbreak(Soulbreak soulbreak)
         {
             soulbreak.ZenithAbilities = zenithAbilityService.BuildAbilityInfoBySoulbreakName(soulbreak.Info.Name);
+        }
+
+        public void AddExtraAbilitiesToSoulbreak(Soulbreak soulbreak)
+        {
+            soulbreak.ExtraAbilities = extraAbilityService.BuildAbilityInfoBySoulbreakName(soulbreak.Info.Name);
         }
 
         public void AddCrystalForceAbilitiesToSoulbreak(Soulbreak soulbreak)

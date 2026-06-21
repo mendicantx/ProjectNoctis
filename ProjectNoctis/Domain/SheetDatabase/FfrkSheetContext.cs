@@ -21,6 +21,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
         public List<SheetAbilities> Abilities { get; set; }
         public List<SheetHeroAbilities> HeroAbilities { get; set; }
         public List<SheetZenithAbilities> ZenithAbilities { get; set; }
+        public List<SheetExtraAbilities> ExtraAbilities { get; set; }
         public List<SheetCrystalForceAbilities> CrystalForceAbilities { get; set; }
         public List<SheetMagicites> Magicites { get; set; }
         public List<SheetSoulbreaks> Soulbreaks { get; set; }
@@ -193,6 +194,11 @@ namespace ProjectNoctis.Domain.SheetDatabase
                                 Console.WriteLine("Started Zenith Abilities");
                                 ParseZenithAbilities(data, headers);
                                 Console.WriteLine("Updated Zenith Abilities");
+                                break;
+                            case "Extra":
+                                Console.WriteLine("Started Extra Abilities");
+                                ParseExtraAbilities(data, headers);
+                                Console.WriteLine("Updated Extra Abilities");
                                 break;
                             case "Crystal Force Abilities":
                                 Console.WriteLine("Started Crystal Force Abilities");
@@ -473,21 +479,19 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
                 try
                 {
-                    var animaIndex = headers.IndexOf("Anima");
-                    var anima = animaIndex < lm.Count() ? lm[headers.IndexOf("Anima")].ToString() : "";
-
+                    string Col(string name) { var i = headers.IndexOf(name); return i >= 0 && i < lm.Count ? lm[i].ToString() : ""; }
                     legendMaterias.Add(new SheetLegendMaterias
                     {
-                        Name = lm[headers.IndexOf("Name")].ToString(),
-                        Character = lm[headers.IndexOf("Character")].ToString(),
-                        Effect = lm[headers.IndexOf("Effect")].ToString(),
-                        Realm = lm[headers.IndexOf("Realm")].ToString(),
-                        Master = lm[headers.IndexOf("Mastery Bonus")].ToString(),
-                        JPName = lm[headers.IndexOf("Name (JP)")].ToString(),
-                        LMId = lm[headers.IndexOf("ID")].ToString(),
-                        LMVer = lm[headers.IndexOf("LM Ver")].ToString(),
-                        Relic = lm[headers.IndexOf("Relic")].ToString(),
-                        Anima = anima
+                        Name = Col("Name"),
+                        Character = Col("Character"),
+                        Effect = Col("Effect"),
+                        Realm = Col("Realm"),
+                        Master = Col("Mastery Bonus"),
+                        JPName = Col("Name (JP)"),
+                        LMId = Col("ID"),
+                        LMVer = Col("LM Ver"),
+                        Relic = Col("Relic"),
+                        Anima = Col("Anima")
                     });
                 }
                 catch (Exception)
@@ -511,19 +515,18 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     recordMaterias.Add(new SheetRecordMaterias
                     {
-                        Name = rm[headers.IndexOf("Name")].ToString(),
-                        Character = rm[headers.IndexOf("Character")].ToString(),
-                        Effect = rm[headers.IndexOf("Effect")].ToString(),
-                        Realm = rm[headers.IndexOf("Realm")].ToString(),
-                        UnlockCriteria = rm[headers.IndexOf("Unlock Criteria")].ToString(),
-                        JPName = rm[headers.IndexOf("Name (JP)")].ToString(),
-                        RMId = rm[headers.IndexOf("ID")].ToString()
-
+                        Name = GetStringValueFromHeader(rm, headers, "Name"),
+                        Character = GetStringValueFromHeader(rm, headers, "Character"),
+                        Effect = GetStringValueFromHeader(rm, headers, "Effect"),
+                        Realm = GetStringValueFromHeader(rm, headers, "Realm"),
+                        UnlockCriteria = GetStringValueFromHeader(rm, headers, "Unlock Criteria"),
+                        JPName = GetStringValueFromHeader(rm, headers, "Name (JP)"),
+                        RMId = GetStringValueFromHeader(rm, headers, "ID")
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Record Materia for {rm[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Record Materia for {GetStringValueFromHeader(rm, headers, "Character")} due to bad data during update");
                     continue;
                 }               
             }
@@ -542,25 +545,25 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     bursts.Add(new SheetBursts
                     {
-                        Name = burst[headers.IndexOf("Name")].ToString(),
-                        Character = burst[headers.IndexOf("Character")].ToString(),
-                        Effects = burst[headers.IndexOf("Effects")].ToString(),
-                        Element = burst[headers.IndexOf("Element")].ToString(),
-                        Formula = burst[headers.IndexOf("Formula")].ToString(),
-                        JPName = burst[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = burst[headers.IndexOf("Multiplier")].ToString(),
-                        SB = burst[headers.IndexOf("SB")].ToString(),
-                        Source = burst[headers.IndexOf("Source")].ToString(),
-                        School = burst[headers.IndexOf("School")].ToString(),
-                        Target = burst[headers.IndexOf("Target")].ToString(),
-                        BurstId = burst[headers.IndexOf("ID")].ToString(),
-                        Type = burst[headers.IndexOf("Type")].ToString(),
-                        Time = burst[headers.IndexOf("Time")].ToString()
+                        Name = GetStringValueFromHeader(burst, headers, "Name"),
+                        Character = GetStringValueFromHeader(burst, headers, "Character"),
+                        Effects = GetStringValueFromHeader(burst, headers, "Effects"),
+                        Element = GetStringValueFromHeader(burst, headers, "Element"),
+                        Formula = GetStringValueFromHeader(burst, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(burst, headers, "Name (JP)"),
+                        Multiplier = GetStringValueFromHeader(burst, headers, "Multiplier"),
+                        SB = GetStringValueFromHeader(burst, headers, "SB"),
+                        Source = GetStringValueFromHeader(burst, headers, "Source"),
+                        School = GetStringValueFromHeader(burst, headers, "School"),
+                        Target = GetStringValueFromHeader(burst, headers, "Target"),
+                        BurstId = GetStringValueFromHeader(burst, headers, "ID"),
+                        Type = GetStringValueFromHeader(burst, headers, "Type"),
+                        Time = GetStringValueFromHeader(burst, headers, "Time")
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Burst for {burst[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Burst for {GetStringValueFromHeader(burst, headers, "Character")} due to bad data during update");
                     continue;
                 }
                
@@ -623,18 +626,17 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     equipments.Add(new SheetUniqueEquipmentSets
                     {
-                        Character = equip[headers.IndexOf("Character")].ToString(),
-                        Realm = equip[headers.IndexOf("Realm")].ToString(),
-                        Season = equip[headers.IndexOf("Season")].ToString(),
-                        Group = equip[headers.IndexOf("Group")].ToString(),
-                        TwoSetBonus = equip[headers.IndexOf("Set Bonus (2 Piece)")].ToString(),
-                        ThreeSetBonus = equip[headers.IndexOf("Set Bonus (3 Piece)")].ToString()
-
+                        Character = GetStringValueFromHeader(equip, headers, "Character"),
+                        Realm = GetStringValueFromHeader(equip, headers, "Realm"),
+                        Season = GetStringValueFromHeader(equip, headers, "Season"),
+                        Group = GetStringValueFromHeader(equip, headers, "Group"),
+                        TwoSetBonus = GetStringValueFromHeader(equip, headers, "Set Bonus (2 Piece)"),
+                        ThreeSetBonus = GetStringValueFromHeader(equip, headers, "Set Bonus (3 Piece)")
                     });
                 }
                 catch (Exception)
                 {
-                    Console.WriteLine($"Throwing out Unique Equipment Set for {equip[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Unique Equipment Set for {GetStringValueFromHeader(equip, headers, "Character")} due to bad data during update");
                     continue;
                 }
 
@@ -655,26 +657,26 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     guardians.Add(new SheetGuardianSummons
                     {
-                        Name = guardian[headers.IndexOf("Name")].ToString(),
-                        Character = guardian[headers.IndexOf("Character")].ToString(),
-                        Effects = guardian[headers.IndexOf("Effects")].ToString(),
-                        Element = guardian[headers.IndexOf("Element")].ToString(),
-                        Formula = guardian[headers.IndexOf("Formula")].ToString(),
-                        JPName = guardian[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = guardian[headers.IndexOf("Multiplier")].ToString(),
-                        SB = guardian[headers.IndexOf("SB")].ToString(),
-                        Source = guardian[headers.IndexOf("Source")].ToString(),
-                        School = guardian[headers.IndexOf("School")].ToString(),
-                        GuardianSlot = guardian[headers.IndexOf("Guardian Ability Slot")].ToString(),
-                        Target = guardian[headers.IndexOf("Target")].ToString(),
-                        GuardianId = guardian[headers.IndexOf("ID")].ToString(),
-                        Type = guardian[headers.IndexOf("Type")].ToString(),
-                        Time = guardian[headers.IndexOf("Time")].ToString()
+                        Name = GetStringValueFromHeader(guardian, headers, "Name"),
+                        Character = GetStringValueFromHeader(guardian, headers, "Character"),
+                        Effects = GetStringValueFromHeader(guardian, headers, "Effects"),
+                        Element = GetStringValueFromHeader(guardian, headers, "Element"),
+                        Formula = GetStringValueFromHeader(guardian, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(guardian, headers, "Name (JP)"),
+                        Multiplier = GetStringValueFromHeader(guardian, headers, "Multiplier"),
+                        SB = GetStringValueFromHeader(guardian, headers, "SB"),
+                        Source = GetStringValueFromHeader(guardian, headers, "Source"),
+                        School = GetStringValueFromHeader(guardian, headers, "School"),
+                        GuardianSlot = GetStringValueFromHeader(guardian, headers, "Guardian Ability Slot"),
+                        Target = GetStringValueFromHeader(guardian, headers, "Target"),
+                        GuardianId = GetStringValueFromHeader(guardian, headers, "ID"),
+                        Type = GetStringValueFromHeader(guardian, headers, "Type"),
+                        Time = GetStringValueFromHeader(guardian, headers, "Time")
                     });
                 }
                 catch (Exception)
                 {
-                    Console.WriteLine($"Throwing out guardian for {guardian[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out guardian for {GetStringValueFromHeader(guardian, headers, "Character")} due to bad data during update");
                     continue;
                 }
             }
@@ -691,31 +693,31 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 if (brave.Count() < 22)
                     continue;
 
-                try 
+                try
                 {
                     braves.Add(new SheetBraves
                     {
-                        Name = brave[headers.IndexOf("Name")].ToString(),
-                        Character = brave[headers.IndexOf("Character")].ToString(),
-                        Effects = brave[headers.IndexOf("Effects")].ToString(),
-                        Element = brave[headers.IndexOf("Element")].ToString(),
-                        Formula = brave[headers.IndexOf("Formula")].ToString(),
-                        JPName = brave[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = brave[headers.IndexOf("Multiplier")].ToString(),
-                        SB = brave[headers.IndexOf("SB")].ToString(),
-                        Source = brave[headers.IndexOf("Source")].ToString(),
-                        School = brave[headers.IndexOf("School")].ToString(),
-                        BraveCondition = brave[headers.IndexOf("Brave Condition")].ToString(),
-                        BraveLevel = brave[headers.IndexOf("Brave")].ToString(),
-                        Target = brave[headers.IndexOf("Target")].ToString(),
-                        BraveId = brave[headers.IndexOf("ID")].ToString(),
-                        Type = brave[headers.IndexOf("Type")].ToString(),
-                        Time = brave[headers.IndexOf("Time")].ToString()
+                        Name = GetStringValueFromHeader(brave, headers, "Name"),
+                        Character = GetStringValueFromHeader(brave, headers, "Character"),
+                        Effects = GetStringValueFromHeader(brave, headers, "Effects"),
+                        Element = GetStringValueFromHeader(brave, headers, "Element"),
+                        Formula = GetStringValueFromHeader(brave, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(brave, headers, "Name (JP)"),
+                        Multiplier = GetStringValueFromHeader(brave, headers, "Multiplier"),
+                        SB = GetStringValueFromHeader(brave, headers, "SB"),
+                        Source = GetStringValueFromHeader(brave, headers, "Source"),
+                        School = GetStringValueFromHeader(brave, headers, "School"),
+                        BraveCondition = GetStringValueFromHeader(brave, headers, "Brave Condition"),
+                        BraveLevel = GetStringValueFromHeader(brave, headers, "Brave"),
+                        Target = GetStringValueFromHeader(brave, headers, "Target"),
+                        BraveId = GetStringValueFromHeader(brave, headers, "ID"),
+                        Type = GetStringValueFromHeader(brave, headers, "Type"),
+                        Time = GetStringValueFromHeader(brave, headers, "Time")
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Brave for {brave[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Brave for {GetStringValueFromHeader(brave, headers, "Character")} due to bad data during update");
                     continue;
                 }
             }
@@ -728,27 +730,21 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             foreach (var sheetEvent in eventData)
             {
-                try 
+                try
                 {
-                    var glDateString = sheetEvent[headers.IndexOf("GL Date")].ToString();
-                    var jpDateString = sheetEvent[headers.IndexOf("JP Date")].ToString();
-
-                    DateTime glDate;
-                    DateTime jpDate;
-
-                    DateTime.TryParse(glDateString, out glDate);
-                    DateTime.TryParse(jpDateString, out jpDate);
+                    DateTime.TryParse(GetStringValueFromHeader(sheetEvent, headers, "GL Date"), out var glDate);
+                    DateTime.TryParse(GetStringValueFromHeader(sheetEvent, headers, "JP Date"), out var jpDate);
 
                     events.Add(new SheetEvents
                     {
-                        EventName = sheetEvent[headers.IndexOf("Event Name")].ToString(),
+                        EventName = GetStringValueFromHeader(sheetEvent, headers, "Event Name"),
                         GLDate = glDate,
                         JPDate = jpDate
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Event for {sheetEvent[headers.IndexOf("Event Name")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Event for {GetStringValueFromHeader(sheetEvent, headers, "Event Name")} due to bad data during update");
                     continue;
                 }
             }
@@ -768,28 +764,28 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     synchros.Add(new SheetSynchros
                     {
-                        Name = synchro[headers.IndexOf("Name")].ToString(),
-                        Character = synchro[headers.IndexOf("Character")].ToString(),
-                        Effects = synchro[headers.IndexOf("Effects")].ToString(),
-                        Element = synchro[headers.IndexOf("Element")].ToString(),
-                        Formula = synchro[headers.IndexOf("Formula")].ToString(),
-                        JPName = synchro[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = synchro[headers.IndexOf("Multiplier")].ToString(),
-                        SB = synchro[headers.IndexOf("SB")].ToString(),
-                        Source = synchro[headers.IndexOf("Source")].ToString(),
-                        School = synchro[headers.IndexOf("School")].ToString(),
-                        SynchroCondition = synchro[headers.IndexOf("Synchro Condition")].ToString(),
-                        SynchroConditionId = synchro[headers.IndexOf("Synchro Condition ID")].ToString(),
-                        Target = synchro[headers.IndexOf("Target")].ToString(),
-                        SynchroId = synchro[headers.IndexOf("ID")].ToString(),
-                        Type = synchro[headers.IndexOf("Type")].ToString(),
-                        SynchroSlot = synchro[headers.IndexOf("Synchro Ability Slot")].ToString(),
-                        Time = synchro[headers.IndexOf("Time")].ToString()
+                        Name = GetStringValueFromHeader(synchro, headers, "Name"),
+                        Character = GetStringValueFromHeader(synchro, headers, "Character"),
+                        Effects = GetStringValueFromHeader(synchro, headers, "Effects"),
+                        Element = GetStringValueFromHeader(synchro, headers, "Element"),
+                        Formula = GetStringValueFromHeader(synchro, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(synchro, headers, "Name (JP)"),
+                        Multiplier = GetStringValueFromHeader(synchro, headers, "Multiplier"),
+                        SB = GetStringValueFromHeader(synchro, headers, "SB"),
+                        Source = GetStringValueFromHeader(synchro, headers, "Source"),
+                        School = GetStringValueFromHeader(synchro, headers, "School"),
+                        SynchroCondition = GetStringValueFromHeader(synchro, headers, "Synchro Condition"),
+                        SynchroConditionId = GetStringValueFromHeader(synchro, headers, "Synchro Condition ID"),
+                        Target = GetStringValueFromHeader(synchro, headers, "Target"),
+                        SynchroId = GetStringValueFromHeader(synchro, headers, "ID"),
+                        Type = GetStringValueFromHeader(synchro, headers, "Type"),
+                        SynchroSlot = GetStringValueFromHeader(synchro, headers, "Synchro Ability Slot"),
+                        Time = GetStringValueFromHeader(synchro, headers, "Time")
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Synchro for {synchro[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Synchro for {GetStringValueFromHeader(synchro, headers, "Character")} due to bad data during update");
                     continue;
                 }
                 
@@ -806,24 +802,24 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     others.Add(new SheetOthers
                     {
-                        Name = other[headers.IndexOf("Name")].ToString(),
-                        SB = other[headers.IndexOf("SB")].ToString(),
-                        Effects = other[headers.IndexOf("Effects")].ToString(),
-                        Element = other[headers.IndexOf("Element")].ToString(),
-                        School = other[headers.IndexOf("School")].ToString(),
-                        OtherId = other[headers.IndexOf("ID")].ToString(),
-                        Source = other[headers.IndexOf("Source")].ToString(),
-                        Multiplier = other[headers.IndexOf("Multiplier")].ToString(),
-                        Formula = other[headers.IndexOf("Formula")].ToString(),
-                        SourceType = other[headers.IndexOf("Source Type")].ToString(),
-                        Target = other[headers.IndexOf("Target")].ToString(),
-                        Type = other[headers.IndexOf("Type")].ToString(),
-                        Time = other[headers.IndexOf("Time")].ToString(),
+                        Name = GetStringValueFromHeader(other, headers, "Name"),
+                        SB = GetStringValueFromHeader(other, headers, "SB"),
+                        Effects = GetStringValueFromHeader(other, headers, "Effects"),
+                        Element = GetStringValueFromHeader(other, headers, "Element"),
+                        School = GetStringValueFromHeader(other, headers, "School"),
+                        OtherId = GetStringValueFromHeader(other, headers, "ID"),
+                        Source = GetStringValueFromHeader(other, headers, "Source"),
+                        Multiplier = GetStringValueFromHeader(other, headers, "Multiplier"),
+                        Formula = GetStringValueFromHeader(other, headers, "Formula"),
+                        SourceType = GetStringValueFromHeader(other, headers, "Source Type"),
+                        Target = GetStringValueFromHeader(other, headers, "Target"),
+                        Type = GetStringValueFromHeader(other, headers, "Type"),
+                        Time = GetStringValueFromHeader(other, headers, "Time"),
                     });
                 }
                 catch (Exception)
                 {
-                    Console.WriteLine($"Throwing out Other for {other[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Other for {GetStringValueFromHeader(other, headers, "Character")} due to bad data during update");
                     continue;
                 }
             }
@@ -839,16 +835,16 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     statuses.Add(new SheetStatus
                     {
-                        DefaultDuration = status[headers.IndexOf("Default Duration")].ToString(),
-                        Effects = status[headers.IndexOf("Effects")].ToString(),
-                        ExclusiveStatus = status[headers.IndexOf("Exclusive Status")].ToString(),
-                        Name = status[headers.IndexOf("Common Name")].ToString(),
-                        StatusId = status[headers.IndexOf("ID")].ToString()
+                        DefaultDuration = GetStringValueFromHeader(status, headers, "Default Duration"),
+                        Effects = GetStringValueFromHeader(status, headers, "Effects"),
+                        ExclusiveStatus = GetStringValueFromHeader(status, headers, "Exclusive Status"),
+                        Name = GetStringValueFromHeader(status, headers, "Common Name"),
+                        StatusId = GetStringValueFromHeader(status, headers, "ID")
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out Status {status[headers.IndexOf("Common Name")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out Status {GetStringValueFromHeader(status, headers, "Common Name")} due to bad data during update");
                     continue;
                 }
             }
@@ -863,28 +859,27 @@ namespace ProjectNoctis.Domain.SheetDatabase
             {
                 try
                 {
-                    var animaIndex = headers.IndexOf("Anima");
-                    var anima = animaIndex < soulbreak.Count() ? soulbreak[headers.IndexOf("Anima")].ToString() : "";
+                    string Col(string name) { var i = headers.IndexOf(name); return i >= 0 && i < soulbreak.Count ? soulbreak[i].ToString() : ""; }
                     var newSoulbreak = new SheetSoulbreaks
                     {
-                        Name = soulbreak[headers.IndexOf("Name")].ToString(),
-                        Anima = anima,
-                        Character = soulbreak[headers.IndexOf("Character")].ToString(),
-                        Effects = soulbreak[headers.IndexOf("Effects")].ToString(),
-                        Element = soulbreak[headers.IndexOf("Element")].ToString(),
-                        Formula = soulbreak[headers.IndexOf("Formula")].ToString(),
-                        JPName = soulbreak[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = soulbreak[headers.IndexOf("Multiplier")].ToString(),
-                        Points = soulbreak[headers.IndexOf("Points")].ToString(),
-                        Realm = soulbreak[headers.IndexOf("Realm")].ToString(),
-                        Relic = soulbreak[headers.IndexOf("Relic")].ToString(),
-                        SoulbreakBonus = soulbreak[headers.IndexOf("Mastery Bonus")].ToString(),
-                        SoulbreakVersion = soulbreak[headers.IndexOf("SB Ver")].ToString(),
-                        SoulbreakId = soulbreak[headers.IndexOf("ID")].ToString(),
-                        Target = soulbreak[headers.IndexOf("Target")].ToString(),
-                        Tier = soulbreak[headers.IndexOf("Tier")].ToString(),
-                        Type = soulbreak[headers.IndexOf("Type")].ToString(),
-                        Time = soulbreak[headers.IndexOf("Time")].ToString()
+                        Name = Col("Name"),
+                        Anima = Col("Anima"),
+                        Character = Col("Character"),
+                        Effects = Col("Effects"),
+                        Element = Col("Element"),
+                        Formula = Col("Formula"),
+                        JPName = Col("Name (JP)"),
+                        Multiplier = Col("Multiplier"),
+                        Points = Col("Points"),
+                        Realm = Col("Realm"),
+                        Relic = Col("Relic"),
+                        SoulbreakBonus = Col("Mastery Bonus"),
+                        SoulbreakVersion = Col("SB Ver"),
+                        SoulbreakId = Col("ID"),
+                        Target = Col("Target"),
+                        Tier = Col("Tier"),
+                        Type = Col("Type"),
+                        Time = Col("Time")
                     };
 
                     if (newSoulbreak.Name.Length == 0)
@@ -912,27 +907,27 @@ namespace ProjectNoctis.Domain.SheetDatabase
                 {
                     limits.Add(new SheetLimitBreaks
                     {
-                        Name = limit[headers.IndexOf("Name")].ToString(),
-                        Character = limit[headers.IndexOf("Character")].ToString(),
-                        Effects = limit[headers.IndexOf("Effects")].ToString(),
-                        Element = limit[headers.IndexOf("Element")].ToString(),
-                        Formula = limit[headers.IndexOf("Formula")].ToString(),
-                        JPName = limit[headers.IndexOf("Name (JP)")].ToString(),
-                        Multiplier = limit[headers.IndexOf("Multiplier")].ToString(),
-                        Minimum = limit[headers.IndexOf("Minimum LB Points")].ToString(),
-                        Realm = limit[headers.IndexOf("Realm")].ToString(),
-                        Relic = limit[headers.IndexOf("Relic")].ToString(),
-                        LimitBonus = limit[headers.IndexOf("Limit Break Bonus")].ToString(),
-                        ID = limit[headers.IndexOf("ID")].ToString(),
-                        Target = limit[headers.IndexOf("Target")].ToString(),
-                        Tier = limit[headers.IndexOf("Tier")].ToString(),
-                        Type = limit[headers.IndexOf("Type")].ToString(),
-                        Time = limit[headers.IndexOf("Time")].ToString(),
+                        Name = GetStringValueFromHeader(limit, headers, "Name"),
+                        Character = GetStringValueFromHeader(limit, headers, "Character"),
+                        Effects = GetStringValueFromHeader(limit, headers, "Effects"),
+                        Element = GetStringValueFromHeader(limit, headers, "Element"),
+                        Formula = GetStringValueFromHeader(limit, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(limit, headers, "Name (JP)"),
+                        Multiplier = GetStringValueFromHeader(limit, headers, "Multiplier"),
+                        Minimum = GetStringValueFromHeader(limit, headers, "Minimum LB Points"),
+                        Realm = GetStringValueFromHeader(limit, headers, "Realm"),
+                        Relic = GetStringValueFromHeader(limit, headers, "Relic"),
+                        LimitBonus = GetStringValueFromHeader(limit, headers, "Limit Break Bonus"),
+                        ID = GetStringValueFromHeader(limit, headers, "ID"),
+                        Target = GetStringValueFromHeader(limit, headers, "Target"),
+                        Tier = GetStringValueFromHeader(limit, headers, "Tier"),
+                        Type = GetStringValueFromHeader(limit, headers, "Type"),
+                        Time = GetStringValueFromHeader(limit, headers, "Time"),
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out limit break for {limit[headers.IndexOf("Character")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out limit break for {GetStringValueFromHeader(limit, headers, "Character")} due to bad data during update");
                     continue;
                 }
             }
@@ -1007,26 +1002,15 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
         public string GetStringValueFromHeader(IList<object> item, IList<object> headers, string headerValue)
         {
-            try
-            {
-                return item[headers.IndexOf(headerValue)].ToString();
-            }
-            catch
-            {
-                return null;
-            }
+            var i = headers.IndexOf(headerValue);
+            return i >= 0 && i < item.Count ? item[i].ToString() : "";
         }
 
         public int GetIntValueFromHeader(IList<object> item, IList<object> headers, string headerValue)
         {
-            try
-            {
-                return Int32.Parse(item[headers.IndexOf(headerValue)].ToString());
-            }
-            catch
-            {
-                return 0;
-            }
+            var i = headers.IndexOf(headerValue);
+            if (i < 0 || i >= item.Count) return 0;
+            return Int32.TryParse(item[i].ToString(), out var val) ? val : 0;
         }
         public void ParseAbilities(IList<IList<object>> abilityData, IList<object> headers)
         {
@@ -1202,6 +1186,50 @@ namespace ProjectNoctis.Domain.SheetDatabase
             this.ZenithAbilities = abilities;
         }
 
+        public void ParseExtraAbilities(IList<IList<object>> abilityData, IList<object> headers)
+        {
+            var abilities = new List<SheetExtraAbilities>();
+
+            foreach (var ability in abilityData)
+            {
+                try
+                {
+                    var newAbility = new SheetExtraAbilities
+                    {
+                        Name = GetStringValueFromHeader(ability, headers, "Name"),
+                        School = GetStringValueFromHeader(ability, headers, "School"),
+                        SB = GetStringValueFromHeader(ability, headers, "SB"),
+                        ID = GetStringValueFromHeader(ability, headers, "ID"),
+                        AutoTarget = GetStringValueFromHeader(ability, headers, "Auto Target"),
+                        Effects = GetStringValueFromHeader(ability, headers, "Effects"),
+                        Counter = GetStringValueFromHeader(ability, headers, "Counter"),
+                        Multiplier = GetStringValueFromHeader(ability, headers, "Multiplier"),
+                        Element = GetStringValueFromHeader(ability, headers, "Element"),
+                        Formula = GetStringValueFromHeader(ability, headers, "Formula"),
+                        JPName = GetStringValueFromHeader(ability, headers, "Name (JP)"),
+                        Target = GetStringValueFromHeader(ability, headers, "Target"),
+                        Time = GetStringValueFromHeader(ability, headers, "Time"),
+                        Type = GetStringValueFromHeader(ability, headers, "Type"),
+                        Character = GetStringValueFromHeader(ability, headers, "Character"),
+                        Source = GetStringValueFromHeader(ability, headers, "Source"),
+                        SoulbreakVersion = GetStringValueFromHeader(ability, headers, "SB Ver")
+                    };
+
+                    if (newAbility.Source.Length == 0 || newAbility.Name.Length == 0)
+                        continue;
+
+                    abilities.Add(newAbility);
+                }
+                catch (Exception)
+                {
+                    Console.WriteLine($"Throwing out extra ability {GetStringValueFromHeader(ability, headers, "Name")} due to bad data during update");
+                    continue;
+                }
+            }
+
+            this.ExtraAbilities = abilities;
+        }
+
         public void ParseCrystalForceAbilities(IList<IList<object>> abilityData, IList<object> headers)
         {
             var abilities = new List<SheetCrystalForceAbilities>();
@@ -1249,28 +1277,28 @@ namespace ProjectNoctis.Domain.SheetDatabase
             {
                 try
                 {
+                    int StatCol(string name) { var v = GetStringValueFromHeader(character, headers, name); return v != "?" && v != "" ? (Int32.TryParse(v, out var n) ? n : 0) : 0; }
                     characters.Add(new SheetCharacters
                     {
-                        Realm = character[headers.IndexOf("Realm")].ToString(),
-                        Name = character[headers.IndexOf("Name")].ToString(),
-                        BaseAtk = Int32.Parse(character[headers.IndexOf("ATK - 99")].ToString() != "?" && character[headers.IndexOf("ATK - 99")].ToString() != "" ? character[headers.IndexOf("ATK - 99")].ToString() : "0"),
-                        BaseAcc = Int32.Parse(character[headers.IndexOf("ACC - 99")].ToString() != "?" && character[headers.IndexOf("ACC - 99")].ToString() != "" ? character[headers.IndexOf("ACC - 99")].ToString() : "0"),
-                        BaseSpd = Int32.Parse(character[headers.IndexOf("SPD - 99")].ToString() != "?" && character[headers.IndexOf("SPD - 99")].ToString() != "" ? character[headers.IndexOf("SPD - 99")].ToString() : "0"),
-                        BaseDef = Int32.Parse(character[headers.IndexOf("DEF - 99")].ToString() != "?" && character[headers.IndexOf("DEF - 99")].ToString() != "" ? character[headers.IndexOf("DEF - 99")].ToString() : "0"),
-                        BaseEva = Int32.Parse(character[headers.IndexOf("EVA - 99")].ToString() != "?" && character[headers.IndexOf("EVA - 99")].ToString() != "" ? character[headers.IndexOf("EVA - 99")].ToString() : "0"),
-                        BaseHp = Int32.Parse(character[headers.IndexOf("HP - 99")].ToString() != "?" && character[headers.IndexOf("HP - 99")].ToString() != "" ? character[headers.IndexOf("HP - 99")].ToString() : "0"),
-                        BaseMag = Int32.Parse(character[headers.IndexOf("MAG - 99")].ToString() != "?" && character[headers.IndexOf("MAG - 99")].ToString() != "" ? character[headers.IndexOf("MAG - 99")].ToString() : "0"),
-                        BaseMnd = Int32.Parse(character[headers.IndexOf("MND - 99")].ToString() != "?" && character[headers.IndexOf("MND - 99")].ToString() != "" ? character[headers.IndexOf("MND - 99")].ToString() : "0"),
-                        BaseRes = Int32.Parse(character[headers.IndexOf("RES - 99")].ToString() != "?" && character[headers.IndexOf("RES - 99")].ToString() != "" ? character[headers.IndexOf("RES - 99")].ToString() : "0"),
-                        CharacterId = character[headers.IndexOf("ID")].ToString(),
+                        Realm = GetStringValueFromHeader(character, headers, "Realm"),
+                        Name = GetStringValueFromHeader(character, headers, "Name"),
+                        BaseAtk = StatCol("ATK - 99"),
+                        BaseAcc = StatCol("ACC - 99"),
+                        BaseSpd = StatCol("SPD - 99"),
+                        BaseDef = StatCol("DEF - 99"),
+                        BaseEva = StatCol("EVA - 99"),
+                        BaseHp = StatCol("HP - 99"),
+                        BaseMag = StatCol("MAG - 99"),
+                        BaseMnd = StatCol("MND - 99"),
+                        BaseRes = StatCol("RES - 99"),
+                        CharacterId = GetStringValueFromHeader(character, headers, "ID"),
                         Skills = ParseCharacterSkills(character, headers),
                         Equipment = ParseCharacterEquipment(character, headers)
-
                     });
                 }
                 catch(Exception)
                 {
-                    Console.WriteLine($"Throwing out character {character[headers.IndexOf("Name")]} due to bad data during update");
+                    Console.WriteLine($"Throwing out character {GetStringValueFromHeader(character, headers, "Name")} due to bad data during update");
                     continue;
                 }
             }
@@ -1291,7 +1319,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             foreach (var skill in skillList)
             {
-                var characterSkill = character[headers.IndexOf(skill)].ToString();
+                var characterSkill = GetStringValueFromHeader(character, headers, skill);
                 if (characterSkill != "")
                 {
                     if (Int32.Parse(characterSkill) == 5 && Constants.Constants.nightmareEnhancedSkills.Contains(skill))
@@ -1317,8 +1345,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             foreach (var equipment in equipmentList)
             {
-                var isEquipable = character[headers.IndexOf(equipment)].ToString();
-                if (isEquipable == "Y")
+                if (GetStringValueFromHeader(character, headers, equipment) == "Y")
                 {
                     equipments.Add(equipment);
                 }

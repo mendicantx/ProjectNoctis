@@ -799,6 +799,10 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     embedGroup.AddRange(BuildZenithAbilityEmbeds(soulbreak.ZenithAbilities));
                 }
 
+                if (soulbreak.ExtraAbilities.Count() != 0) {
+                    embedGroup.AddRange(BuildExtraAbilityEmbeds(soulbreak.ExtraAbilities));
+                }
+
                 if (soulbreak.CrystalForceAbilities.Count() != 0) {
                     embedGroup.AddRange(BuildCrystalForceAbilityEmbeds(soulbreak.CrystalForceAbilities));
                 }
@@ -910,6 +914,109 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
             return embeds;
         }
+        public IList<Embed> BuildExtraAbilityEmbeds(IList<ExtraAbility> extraAbilities)
+        {
+            var embeds = new List<Embed>();
+
+            if (extraAbilities == null)
+            {
+                var embed = new EmbedBuilder();
+                embed.Title = "No Extra Abilities Found";
+                embeds.Add(embed.Build());
+                return embeds;
+            }
+
+            foreach (var ability in extraAbilities)
+            {
+                var embed = new EmbedBuilder();
+
+                if (ability == null)
+                {
+                    embed.Title = "No Ability Found";
+                    embeds.Add(embed.Build());
+                    return embeds;
+                }
+
+                embed.Title = ability.Info.Name;
+                embed.ThumbnailUrl = ability.Info.AbilityImage;
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Ability Source",
+                    Value = ability.Info.Source != string.Empty ? ability.Info.Source : "-"
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Effect",
+                    Value = ability.Info.Effects != string.Empty ? ability.Info.Effects : "-"
+                });
+
+                var statusFields = BuildStatusEmbedFields(ability.AbilityStatuses);
+                embed.Fields.AddRange(statusFields);
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Type",
+                    Value = ability.Info.Type != string.Empty ? ability.Info.Type : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Target",
+                    Value = ability.Info.Target != string.Empty ? ability.Info.Target : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Multiplier",
+                    Value = ability.Info.Multiplier != string.Empty ? ability.Info.Multiplier : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Cast Time",
+                    Value = ability.Info.Time != string.Empty ? ability.Info.Time : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Counter",
+                    Value = ability.Info.Counter != string.Empty ? ability.Info.Counter : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "SB Charge",
+                    Value = ability.Info.SB != string.Empty ? ability.Info.SB : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "School",
+                    Value = ability.Info.School != string.Empty ? ability.Info.School : "-",
+                    IsInline = true
+                });
+
+                embed.Fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = "Element",
+                    Value = ability.Info.Element != string.Empty ? ability.Info.Element : "-",
+                    IsInline = true
+                });
+
+                embeds.Add(embed.Build());
+            }
+
+            return embeds;
+        }
+
         public IList<Embed> BuildCrystalForceAbilityEmbeds(IList<CrystalForceAbility> crystalForceAbilities)
         {
             var embeds = new List<Embed>();

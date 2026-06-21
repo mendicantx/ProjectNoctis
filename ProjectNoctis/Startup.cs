@@ -40,6 +40,7 @@ namespace ProjectNoctis
             services.AddTransient<IAbilityService, AbilityService>();
             services.AddTransient<IHeroAbilityService, HeroAbilityService>();
             services.AddTransient<IZenithAbilityService, ZenithAbilityService>();
+            services.AddTransient<IExtraAbilityService, ExtraAbilityService>();
             services.AddTransient<ICrystalForceAbilityService, CrystalForceAbilityService>();
             services.AddTransient<ISoulbreakService, SoulbreakService>();
             services.AddTransient<IDiveService, DiveService>();
@@ -54,6 +55,7 @@ namespace ProjectNoctis
             services.AddTransient<IAbilityRepository, AbilityRepository>();
             services.AddTransient<IHeroAbilityRepository, HeroAbilityRepository>();
             services.AddTransient<IZenithAbilityRepository, ZenithAbilityRepository>();
+            services.AddTransient<IExtraAbilityRepository, ExtraAbilityRepository>();
             services.AddTransient<ICrystalForceAbilityRepository, CrystalForceAbilityRepository>();
             services.AddTransient<IStatusRepository, StatusRepository>();
             services.AddTransient<IMateriaRepository, MateriaRepository>();
