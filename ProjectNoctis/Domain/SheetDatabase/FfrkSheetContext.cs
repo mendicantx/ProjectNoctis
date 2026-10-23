@@ -975,26 +975,26 @@ namespace ProjectNoctis.Domain.SheetDatabase
         {
             var passives = new Dictionary<string, int>();
 
-            var passiveList = new List<string> { "Passive 1", "Passive 2", "Passive 3" };
-            var i = 1;
-            foreach (var passive in passiveList)
+            // Each "Passive N" column is followed by its level in a column headed "N".
+            // Unused slots hold placeholders like "[Inheritance Slot]" with a level of "-" or blank.
+            for (var i = 1; i <= 12; i++)
             {
-                try
+                var passive = GetStringValueFromHeader(magicite, headers, $"Passive {i}").Trim();
+                var level = GetStringValueFromHeader(magicite, headers, i.ToString()).Trim();
+
+                if (passive == "" || passive.StartsWith("[") || passives.ContainsKey(passive))
                 {
-                    var parsedPassive = magicite[headers.IndexOf(passive)].ToString();
-                    var passiveIndex = i.ToString();
-                    if (parsedPassive != "")
-                    {
-                        passives.Add(parsedPassive, Int32.Parse(magicite[headers.IndexOf($"{passiveIndex}-99")].ToString()));
-                    }
-                    i++;
+                    continue;
                 }
-                catch(Exception)
+
+                if (Int32.TryParse(level, out var parsedLevel))
                 {
-                    Console.WriteLine($"Throwing out magicite passive {magicite[headers.IndexOf(passive)]} due to bad data during update");
-                    i++;
+                    passives.Add(passive, parsedLevel);
                 }
-                
+                else
+                {
+                    Console.WriteLine($"Throwing out magicite passive {passive} due to bad level '{level}' during update");
+                }
             }
 
             return passives;
