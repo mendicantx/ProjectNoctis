@@ -1,6 +1,5 @@
 ﻿using Discord;
 using Google.Apis.Util;
-using Microsoft.EntityFrameworkCore.ValueGeneration.Internal;
 using Microsoft.Extensions.DependencyInjection;
 using ProjectNoctis.Domain.Models;
 using ProjectNoctis.Domain.SheetDatabase.Models;

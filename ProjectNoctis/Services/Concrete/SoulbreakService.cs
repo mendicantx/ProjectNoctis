@@ -1,6 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Globalization;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using ProjectNoctis.Domain.Repository.Interfaces;
 using ProjectNoctis.Domain.SheetDatabase.Models;
 using ProjectNoctis.Services.Interfaces;
