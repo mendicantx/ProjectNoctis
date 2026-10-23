@@ -43,6 +43,8 @@ namespace ProjectNoctis.Services.Concrete
                 FilterAttachElementFromStatuses(newSoulbreak.SoulbreakStatuses);
                 newSoulbreak.SoulbreakOthers = new Dictionary<string, List<SheetOthers>>();
 
+                statusRepository.GetOthersByNamesAndSource(soulbreak.Name, newSoulbreak.SoulbreakOthers);
+
                 foreach (var status in newSoulbreak.SoulbreakStatuses.SelectMany(x => x.Value))
                 {
                     statusRepository.GetOthersByNamesAndSource(status.Name, newSoulbreak.SoulbreakOthers);

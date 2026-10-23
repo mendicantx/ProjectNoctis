@@ -28,7 +28,8 @@ namespace ProjectNoctis.Domain.SheetDatabase.Models
         {
             get
             {
-                return $"{Constants.Constants.ffrkImageBaseUrl}ability/{ID}/{ID}_128.png";
+                // return $"{Constants.Constants.ffrkImageBaseUrl}ability/{ID}/{ID}_128.png";
+                return "https://cdn-image.pf.dena.com/fa9c327e33426cd5e3dff097aa3feee754c90f9a/1/84779325-9e6d-30fa-9b9c-22e7921e8d10.png";
             }
         }
     }
