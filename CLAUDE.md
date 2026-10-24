@@ -2,7 +2,7 @@
 
 ## Deployment
 
-The bot runs on `mendicant.com` (Ubuntu 24.04, x64) as the user `jason`, from `~/rikku-net10`. It is started by hand in a terminal session. Packages are framework-dependent and use the server's ASP.NET Core 10 runtime, installed from Ubuntu's `aspnetcore-runtime-10.0` package.
+The bot runs on `mendicant.com` (Ubuntu 24.04, x64) as the user `jason`, from `~/rikku-net10`. It runs in a `screen` session, started by hand. Packages are framework-dependent and use the server's ASP.NET Core 10 runtime, installed from Ubuntu's `aspnetcore-runtime-10.0` package.
 
 `~/rikkubot` holds the previous .NET 5 version of the bot. It is kept as a fallback and is no longer deployed to.
 
@@ -23,9 +23,9 @@ This publishes a Release build for `linux-x64` into `publish/` and creates `rikk
 ### Deploy
 
 1. From your PC: `scp rikku.tgz jason@mendicant.com:~`
-2. On the server, stop the running bot (Ctrl+C in its terminal).
+2. On the server, attach to the bot's `screen` session (`screen -r`) and stop it with Ctrl+C.
 3. Extract over the bot's folder: `tar -xzf ~/rikku.tgz -C ~/rikku-net10`
-4. Start the bot: `sh ~/rikku-net10/start.sh`
+4. Start the bot in the same session: `sh ~/rikku-net10/start.sh`, then detach with Ctrl+A, D.
 
 Extracting over the folder is safe because the package never contains the server-only files below. `start.sh` changes into the bot's folder first, because the bot reads its files relative to the working directory.
 
