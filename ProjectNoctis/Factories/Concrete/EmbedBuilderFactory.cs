@@ -726,8 +726,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
                 
                 
-                embed.Fields.AddRange(BuildStatusEmbedFields(soulbreak.SoulbreakStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(soulbreak.SoulbreakOthers));
+                embed.Fields.AddRange(BuildStatusEmbedFields(soulbreak.SoulbreakStatuses, soulbreak.SoulbreakOthers));
 
                 if (soulbreak.BraveCommands.Count() != 0 && tier != "brave")
                 {
@@ -763,7 +762,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     });
                 }
 
-                embedGroup.Add(embed.Build());
+                embedGroup.AddRange(BuildWithOverflow(embed));
 
                 if (soulbreak.SynchroCommands.Count() != 0 && (index == null || index < 0 || index >= soulbreaks.Count()) && soulbreaks.Count() > 1)
                 {
@@ -1218,9 +1217,8 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(limit.LimitStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(limit.LimitOthers));
-                embeds.Add(embed.Build());
+                embed.Fields.AddRange(BuildStatusEmbedFields(limit.LimitStatuses, limit.LimitOthers));
+                embeds.AddRange(BuildWithOverflow(embed));
                 embeds.AddRange(BuildGuardianCommandEmbeds(limit.GuardianCommands));
             }
 
@@ -1300,10 +1298,9 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(command.BraveStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(command.BraveOthers));
+                embed.Fields.AddRange(BuildStatusEmbedFields(command.BraveStatuses, command.BraveOthers));
 
-                braveEmbeds.Add(embed.Build());
+                braveEmbeds.AddRange(BuildWithOverflow(embed));
             }
 
             return braveEmbeds;
@@ -1375,10 +1372,9 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(command.BurstStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(command.BurstOthers));
+                embed.Fields.AddRange(BuildStatusEmbedFields(command.BurstStatuses, command.BurstOthers));
 
-                burstEmbeds.Add(embed.Build());
+                burstEmbeds.AddRange(BuildWithOverflow(embed));
             }
 
             return burstEmbeds;
@@ -1457,10 +1453,9 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(command.SynchroStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(command.SynchroOthers));
+                embed.Fields.AddRange(BuildStatusEmbedFields(command.SynchroStatuses, command.SynchroOthers));
 
-                synchroEmbeds.Add(embed.Build());
+                synchroEmbeds.AddRange(BuildWithOverflow(embed));
             }
 
             return synchroEmbeds;
@@ -1531,10 +1526,9 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(command.GuardianStatuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(command.GuardianOthers));
+                embed.Fields.AddRange(BuildStatusEmbedFields(command.GuardianStatuses, command.GuardianOthers));
 
-                guardianEmbeds.Add(embed.Build());
+                guardianEmbeds.AddRange(BuildWithOverflow(embed));
             }
 
             return guardianEmbeds;
@@ -1901,8 +1895,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 IsInline = true
             });
 
-            embed.Fields.AddRange(BuildStatusEmbedFields(status.Statuses));
-            embed.Fields.AddRange(BuildOtherEmbedFields(status.StatusOthers));
+            embed.Fields.AddRange(BuildStatusEmbedFields(status.Statuses, status.StatusOthers));
 
             return embed.Build();
         }
@@ -1957,8 +1950,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 IsInline = true
             });
 
-            embed.Fields.AddRange(BuildStatusEmbedFields(other.Statuses));
-            embed.Fields.AddRange(BuildOtherEmbedFields(other.Others));
+            embed.Fields.AddRange(BuildStatusEmbedFields(other.Statuses, other.Others));
 
             return embed.Build();
         }
@@ -2117,8 +2109,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     });
                 }
 
-                embed.Fields.AddRange(BuildStatusEmbedFields(materia.Statuses));
-                embed.Fields.AddRange(BuildOtherEmbedFields(materia.Others));
+                embed.Fields.AddRange(BuildStatusEmbedFields(materia.Statuses, materia.Others));
 
 
                 embeds.Add(embed.Build());
@@ -2167,58 +2158,382 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             }
         }
 
+        // Discord's embed limits.
+        private const int MaxFieldNameLength = 256;
+        private const int MaxFieldValueLength = 1024;
+        private const int MaxFieldsPerEmbed = 25;
+        private const int MaxEmbedLength = 6000;
+
+        // Matches the recursion limit in StatusRepository.GetStatusByNamesAndSource, plus one.
+        private const int MaxStatusDepth = 8;
+
         public List<EmbedFieldBuilder> BuildStatusEmbedFields(Dictionary<string, List<SheetStatus>> statuses)
         {
-            var statusFields = new List<EmbedFieldBuilder>();
-
-            foreach (var statusSource in statuses)
-            {
-                foreach (var status in statusSource.Value)
-                {
-                    var time = status.DefaultDuration != "-" ? $"{status.DefaultDuration}" : string.Empty;
-                    var title = $":small_orange_diamond: Status: {status.Name}: {time}";
-
-                    if(statusFields.Where(x => x.Name == title).Count() == 0)
-                    {
-                        var statusField = new EmbedFieldBuilder()
-                        {
-                            Name = title,
-                            Value = status.Effects.Length > 0 ? status.Effects : "Not in DB.",
-                            IsInline = false
-                        };
-
-                        statusFields.Add(statusField);
-                    }                                   
-                }
-            }
-
-            return statusFields;
+            return BuildStatusEmbedFields(statuses, null);
         }
 
-        public List<EmbedFieldBuilder> BuildOtherEmbedFields(Dictionary<string, List<SheetOthers>> others)
+        /// <summary>
+        /// Builds one field per top-level status. The statuses and follow-up attacks a status grants are
+        /// listed inside its field as "↳" lines, and a field that would pass Discord's 1,024-character
+        /// limit continues in a "(cont.)" field. Follow-up attacks that no status grants get their own
+        /// Chase field, with their statuses nested the same way.
+        /// </summary>
+        public List<EmbedFieldBuilder> BuildStatusEmbedFields(Dictionary<string, List<SheetStatus>> statuses, Dictionary<string, List<SheetOthers>> others)
         {
-            var otherFields = new List<EmbedFieldBuilder>();
+            statuses ??= new Dictionary<string, List<SheetStatus>>();
+            others ??= new Dictionary<string, List<SheetOthers>>();
 
-            foreach (var otherSource in others)
+            var tree = new StatusTree(statuses, others);
+            var fields = new List<EmbedFieldBuilder>();
+            var topLevel = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void AddStatusField(SheetStatus status)
             {
-                foreach (var other in otherSource.Value)
+                if (!topLevel.Add(status.Name))
                 {
-                    var otherField = new EmbedFieldBuilder()
-                    {
-                        Name = $":crossed_swords: Chase: {other.Name}",
-                        Value = $"{other.Effects} \n | **Element**: {other.Element} " +
-                        $"| **Type:** {other.Type} | **Target:** | {other.Target} | **Multiplier:** {other.Multiplier} | **Cast Time:** {other.Time} " +
-                        $"| **SB Charge:** {other.SB} | **School:** {other.School}",
-                        IsInline = false
-                    };
+                    return;
+                }
 
-                    otherFields.Add(otherField);
+                tree.MarkShown(status.Name);
 
-                    otherFields.AddRange(BuildStatusEmbedFields(other.OtherStatuses));
+                var lines = new List<string> { !string.IsNullOrWhiteSpace(status.Effects) ? status.Effects : "Not in DB." };
+                tree.AppendChildren(status.Name, new FieldScope(status.Name), lines, 1);
+
+                var time = !string.IsNullOrWhiteSpace(status.DefaultDuration) && status.DefaultDuration != "-" ? $": {status.DefaultDuration}" : string.Empty;
+                fields.AddRange(BuildChunkedFields(
+                    $":small_orange_diamond: Status: {status.Name}{time}",
+                    $":small_orange_diamond: Status: {status.Name} (cont.)",
+                    lines));
+            }
+
+            // Statuses the soul break, ability or command grants directly.
+            foreach (var root in tree.Roots)
+            {
+                tree.MarkExpanded(root);
+                foreach (var status in statuses[root])
+                {
+                    AddStatusField(status);
                 }
             }
 
-            return otherFields;
+            // Statuses whose parent the tree never reached get their own fields, so nothing is dropped.
+            foreach (var source in statuses.Keys.ToList())
+            {
+                if (tree.IsExpanded(source))
+                {
+                    continue;
+                }
+
+                tree.MarkExpanded(source);
+                foreach (var status in statuses[source].Where(x => !tree.IsShown(x.Name)))
+                {
+                    AddStatusField(status);
+                }
+            }
+
+            // Follow-up attacks that weren't listed under a status.
+            var seenOthers = new HashSet<SheetOthers>();
+            foreach (var other in others.Values.SelectMany(x => x))
+            {
+                if (tree.IsRendered(other) || !seenOthers.Add(other))
+                {
+                    continue;
+                }
+
+                var lines = new List<string> { !string.IsNullOrWhiteSpace(other.Effects) ? other.Effects : "-" };
+                var details = BuildOtherDetails(other);
+                if (details.Length > 0)
+                {
+                    lines.Add(details);
+                }
+
+                StatusTree.AppendOtherStatuses(other, new FieldScope(null), lines, 1);
+
+                fields.AddRange(BuildChunkedFields(
+                    $":crossed_swords: Chase: {other.Name}",
+                    $":crossed_swords: Chase: {other.Name} (cont.)",
+                    lines));
+            }
+
+            return fields;
+        }
+
+        /// <summary>
+        /// Builds the embed, moving any fields past Discord's limit of 25 fields or 6,000 characters
+        /// into follow-on embeds titled "(cont.)".
+        /// </summary>
+        private static List<Embed> BuildWithOverflow(EmbedBuilder embed)
+        {
+            var allFields = embed.Fields.ToList();
+            var embeds = new List<Embed>();
+
+            embed.Fields = new List<EmbedFieldBuilder>();
+            var current = embed;
+
+            foreach (var field in allFields)
+            {
+                var fieldLength = (field.Name?.Length ?? 0) + (field.Value?.ToString()?.Length ?? 0);
+
+                if (current.Fields.Count > 0 && (current.Fields.Count >= MaxFieldsPerEmbed || current.Length + fieldLength > MaxEmbedLength))
+                {
+                    embeds.Add(current.Build());
+                    current = new EmbedBuilder
+                    {
+                        Title = Truncate($"{embed.Title} (cont.)", MaxFieldNameLength),
+                        Color = embed.Color
+                    };
+                }
+
+                current.Fields.Add(field);
+            }
+
+            embeds.Add(current.Build());
+            return embeds;
+        }
+
+        private static List<EmbedFieldBuilder> BuildChunkedFields(string name, string continuedName, List<string> lines)
+        {
+            var fields = new List<EmbedFieldBuilder>();
+            var value = new System.Text.StringBuilder();
+
+            void Flush()
+            {
+                fields.Add(new EmbedFieldBuilder()
+                {
+                    Name = Truncate(fields.Count == 0 ? name : continuedName, MaxFieldNameLength),
+                    Value = value.ToString(),
+                    IsInline = false
+                });
+                value.Clear();
+            }
+
+            foreach (var line in lines.SelectMany(x => SplitLongLine(x, MaxFieldValueLength)))
+            {
+                if (value.Length > 0 && value.Length + 1 + line.Length > MaxFieldValueLength)
+                {
+                    Flush();
+                }
+
+                if (value.Length > 0)
+                {
+                    value.Append('\n');
+                }
+
+                value.Append(line);
+            }
+
+            if (value.Length > 0 || fields.Count == 0)
+            {
+                if (value.Length == 0)
+                {
+                    value.Append('-');
+                }
+
+                Flush();
+            }
+
+            return fields;
+        }
+
+        private static IEnumerable<string> SplitLongLine(string line, int maxLength)
+        {
+            while (line.Length > maxLength)
+            {
+                var cut = line.LastIndexOf(' ', maxLength - 1);
+                if (cut < maxLength / 2)
+                {
+                    cut = maxLength;
+                }
+
+                yield return line.Substring(0, cut).TrimEnd();
+                line = line.Substring(cut).TrimStart();
+            }
+
+            if (line.Length > 0)
+            {
+                yield return line;
+            }
+        }
+
+        private static string Truncate(string text, int maxLength)
+        {
+            return text.Length <= maxLength ? text : text.Substring(0, maxLength - 1) + "…";
+        }
+
+        private static string FormatDuration(SheetStatus status)
+        {
+            return !string.IsNullOrWhiteSpace(status.DefaultDuration) && status.DefaultDuration != "-" ? $" ({status.DefaultDuration})" : string.Empty;
+        }
+
+        private static string BuildOtherDetails(SheetOthers other)
+        {
+            var parts = new (string Label, string Value)[]
+            {
+                ("Element", other.Element),
+                ("Type", other.Type),
+                ("Target", other.Target),
+                ("Multiplier", other.Multiplier),
+                ("Cast Time", other.Time),
+                ("SB Charge", other.SB),
+                ("School", other.School)
+            };
+
+            return string.Join(" | ", parts
+                .Where(x => !string.IsNullOrWhiteSpace(x.Value) && x.Value != "-")
+                .Select(x => $"**{x.Label}:** {x.Value}"));
+        }
+
+        /// <summary>
+        /// Walks the status dictionaries the repositories return. Each key is a source (a soul break,
+        /// ability, status or follow-up attack name) and each value is what that source grants.
+        /// </summary>
+        private sealed class StatusTree
+        {
+            private readonly Dictionary<string, List<SheetStatus>> statuses;
+            private readonly Dictionary<string, List<SheetOthers>> others;
+            private readonly HashSet<string> expandedSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> shownStatuses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<SheetOthers> renderedOthers = new HashSet<SheetOthers>();
+
+            public StatusTree(Dictionary<string, List<SheetStatus>> statuses, Dictionary<string, List<SheetOthers>> others)
+            {
+                this.statuses = statuses;
+                this.others = others ?? new Dictionary<string, List<SheetOthers>>();
+            }
+
+            /// <summary>Sources that no status in the dictionary grants, in the order they were added.</summary>
+            public List<string> Roots
+            {
+                get
+                {
+                    var granted = new HashSet<string>(statuses.Values.SelectMany(x => x).Select(x => x.Name), StringComparer.OrdinalIgnoreCase);
+                    return statuses.Keys.Where(x => !granted.Contains(x)).ToList();
+                }
+            }
+
+            public void MarkExpanded(string source) => expandedSources.Add(source);
+            public bool IsExpanded(string source) => expandedSources.Contains(source);
+            public void MarkShown(string statusName) => shownStatuses.Add(statusName);
+            public bool IsShown(string statusName) => shownStatuses.Contains(statusName);
+            public bool IsRendered(SheetOthers other) => renderedOthers.Contains(other);
+
+            /// <summary>
+            /// Adds a "↳" line for everything the source grants, depth first. A status granted by
+            /// several parents is listed in full in each field it belongs to. Within one field, later
+            /// mentions are a one-line reference, so a chain of statuses that all grant the same
+            /// status doesn't repeat it in full.
+            /// </summary>
+            public void AppendChildren(string source, FieldScope scope, List<string> lines, int depth)
+            {
+                expandedSources.Add(source);
+
+                if (depth > MaxStatusDepth)
+                {
+                    return;
+                }
+
+                if (statuses.TryGetValue(source, out var children))
+                {
+                    foreach (var child in children)
+                    {
+                        if (scope.IsAncestor(child.Name))
+                        {
+                            continue;
+                        }
+
+                        shownStatuses.Add(child.Name);
+
+                        if (!scope.TryList(child.Name))
+                        {
+                            lines.Add($"↳ **{child.Name}** (listed above)");
+                            continue;
+                        }
+
+                        var effects = !string.IsNullOrWhiteSpace(child.Effects) ? child.Effects : "Not in DB.";
+                        lines.Add($"↳ **{child.Name}**{FormatDuration(child)}: {effects}");
+
+                        scope.Enter(child.Name);
+                        AppendChildren(child.Name, scope, lines, depth + 1);
+                        scope.Leave(child.Name);
+                    }
+                }
+
+                if (others.TryGetValue(source, out var followUps))
+                {
+                    foreach (var other in followUps)
+                    {
+                        renderedOthers.Add(other);
+
+                        if (!scope.TryList(FieldScope.OtherKey(other.Name)))
+                        {
+                            lines.Add($"↳ :crossed_swords: **{other.Name}** (listed above)");
+                            continue;
+                        }
+
+                        var effects = !string.IsNullOrWhiteSpace(other.Effects) ? other.Effects : "-";
+                        lines.Add($"↳ :crossed_swords: **{other.Name}**: {effects}");
+
+                        var details = BuildOtherDetails(other);
+                        if (details.Length > 0)
+                        {
+                            lines.Add($" {details}");
+                        }
+
+                        AppendOtherStatuses(other, scope, lines, depth + 1);
+                    }
+                }
+            }
+
+            /// <summary>Adds the statuses a follow-up attack grants as "↳" lines.</summary>
+            public static void AppendOtherStatuses(SheetOthers other, FieldScope scope, List<string> lines, int depth)
+            {
+                if (other.OtherStatuses == null || other.OtherStatuses.Count == 0 || depth > MaxStatusDepth)
+                {
+                    return;
+                }
+
+                var subTree = new StatusTree(other.OtherStatuses, null);
+
+                foreach (var root in subTree.Roots)
+                {
+                    subTree.AppendChildren(root, scope, lines, depth);
+                }
+
+                foreach (var source in other.OtherStatuses.Keys.ToList())
+                {
+                    if (!subTree.IsExpanded(source))
+                    {
+                        subTree.AppendChildren(source, scope, lines, depth);
+                    }
+                }
+            }
+        }
+
+        /// <summary>What has been written into one field so far.</summary>
+        private sealed class FieldScope
+        {
+            private readonly HashSet<string> ancestors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            public FieldScope(string fieldStatusName)
+            {
+                if (fieldStatusName != null)
+                {
+                    ancestors.Add(fieldStatusName);
+                    listed.Add(fieldStatusName);
+                }
+            }
+
+            public static string OtherKey(string otherName) => "other:" + otherName;
+
+            /// <summary>True if the status is the field's own status or one of the statuses above it in the chain, which would be a loop.</summary>
+            public bool IsAncestor(string statusName) => ancestors.Contains(statusName);
+
+            /// <summary>Records the name and returns false if the field already lists it.</summary>
+            public bool TryList(string key) => listed.Add(key);
+
+            public void Enter(string statusName) => ancestors.Add(statusName);
+            public void Leave(string statusName) => ancestors.Remove(statusName);
         }
 
         private string GetCharacterNameForCommands(string character) {
