@@ -2174,9 +2174,13 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
         /// <summary>
         /// Builds one field per top-level status. The statuses and follow-up attacks a status grants are
-        /// listed inside its field as "↳" lines, and a field that would pass Discord's 1,024-character
+        /// listed inside its field as "⮑" lines, and a field that would pass Discord's 1,024-character
         /// limit continues in a "(cont.)" field. Follow-up attacks that no status grants get their own
         /// Chase field, with their statuses nested the same way.
+        ///
+        /// A status that has its own field is never nested in another field: effects such as
+        /// "removed if the character hasn't [X]" mention X without granting it. Any other status is
+        /// listed under every top-level status that grants it, but only once within a field.
         /// </summary>
         public List<EmbedFieldBuilder> BuildStatusEmbedFields(Dictionary<string, List<SheetStatus>> statuses, Dictionary<string, List<SheetOthers>> others)
         {
@@ -2186,6 +2190,9 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             var tree = new StatusTree(statuses, others);
             var fields = new List<EmbedFieldBuilder>();
             var topLevel = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ownFields = new HashSet<string>(
+                tree.Roots.SelectMany(x => statuses[x]).Select(x => x.Name),
+                StringComparer.OrdinalIgnoreCase);
 
             void AddStatusField(SheetStatus status)
             {
@@ -2197,7 +2204,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 tree.MarkShown(status.Name);
 
                 var lines = new List<string> { !string.IsNullOrWhiteSpace(status.Effects) ? status.Effects : "Not in DB." };
-                tree.AppendChildren(status.Name, new FieldScope(status.Name), lines, 1);
+                tree.AppendChildren(status.Name, status.Effects, new FieldScope(status.Name, ownFields), lines, 1);
 
                 var time = !string.IsNullOrWhiteSpace(status.DefaultDuration) && status.DefaultDuration != "-" ? $": {status.DefaultDuration}" : string.Empty;
                 fields.AddRange(BuildChunkedFields(
@@ -2247,7 +2254,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     lines.Add(details);
                 }
 
-                StatusTree.AppendOtherStatuses(other, new FieldScope(null), lines, 1);
+                StatusTree.AppendOtherStatuses(other, new FieldScope(null, ownFields), lines, 1);
 
                 fields.AddRange(BuildChunkedFields(
                     $":crossed_swords: Chase: {other.Name}",
@@ -2365,7 +2372,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             return !string.IsNullOrWhiteSpace(status.DefaultDuration) && status.DefaultDuration != "-" ? $" ({status.DefaultDuration})" : string.Empty;
         }
 
-        private static string BuildOtherDetails(SheetOthers other)
+        private static string BuildOtherDetails(SheetOthers other, bool boldLabels = true)
         {
             var parts = new (string Label, string Value)[]
             {
@@ -2380,7 +2387,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
             return string.Join(" | ", parts
                 .Where(x => !string.IsNullOrWhiteSpace(x.Value) && x.Value != "-")
-                .Select(x => $"**{x.Label}:** {x.Value}"));
+                .Select(x => boldLabels ? $"**{x.Label}:** {x.Value}" : $"{x.Label}: {x.Value}"));
         }
 
         /// <summary>
@@ -2418,12 +2425,10 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             public bool IsRendered(SheetOthers other) => renderedOthers.Contains(other);
 
             /// <summary>
-            /// Adds a "↳" line for everything the source grants, depth first. A status granted by
-            /// several parents is listed in full in each field it belongs to. Within one field, later
-            /// mentions are a one-line reference, so a chain of statuses that all grant the same
-            /// status doesn't repeat it in full.
+            /// Adds a "⮑" line for everything the source grants, depth first, skipping anything the
+            /// scope says not to list. Skipping what the field already lists also stops loops.
             /// </summary>
-            public void AppendChildren(string source, FieldScope scope, List<string> lines, int depth)
+            public void AppendChildren(string source, string sourceEffects, FieldScope scope, List<string> lines, int depth)
             {
                 expandedSources.Add(source);
 
@@ -2436,25 +2441,17 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 {
                     foreach (var child in children)
                     {
-                        if (scope.IsAncestor(child.Name))
+                        if (IsOnlyMentioned(sourceEffects, child.Name) || !scope.TryList(child.Name))
                         {
                             continue;
                         }
 
                         shownStatuses.Add(child.Name);
 
-                        if (!scope.TryList(child.Name))
-                        {
-                            lines.Add($"↳ **{child.Name}** (listed above)");
-                            continue;
-                        }
-
                         var effects = !string.IsNullOrWhiteSpace(child.Effects) ? child.Effects : "Not in DB.";
-                        lines.Add($"↳ **{child.Name}**{FormatDuration(child)}: {effects}");
+                        lines.Add($"⮑ **{child.Name}**{FormatDuration(child)}: {effects}");
 
-                        scope.Enter(child.Name);
-                        AppendChildren(child.Name, scope, lines, depth + 1);
-                        scope.Leave(child.Name);
+                        AppendChildren(child.Name, child.Effects, scope, lines, depth + 1);
                     }
                 }
 
@@ -2466,25 +2463,66 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
                         if (!scope.TryList(FieldScope.OtherKey(other.Name)))
                         {
-                            lines.Add($"↳ :crossed_swords: **{other.Name}** (listed above)");
                             continue;
                         }
 
+                        // Details go on the same line, so each "⮑" line is one whole effect.
                         var effects = !string.IsNullOrWhiteSpace(other.Effects) ? other.Effects : "-";
-                        lines.Add($"↳ :crossed_swords: **{other.Name}**: {effects}");
-
-                        var details = BuildOtherDetails(other);
-                        if (details.Length > 0)
-                        {
-                            lines.Add($" {details}");
-                        }
+                        var details = BuildOtherDetails(other, boldLabels: false);
+                        lines.Add($"⮑ :crossed_swords: **{other.Name}**: {effects}{(details.Length > 0 ? $" ({details})" : string.Empty)}");
 
                         AppendOtherStatuses(other, scope, lines, depth + 1);
                     }
                 }
             }
 
-            /// <summary>Adds the statuses a follow-up attack grants as "↳" lines.</summary>
+            /// <summary>
+            /// True if the effect text only refers to the status rather than granting it, as in
+            /// "removed if the user hasn't [X]" or "removes [X]". Decided by the last verb before each
+            /// "[X]"; if any mention is a grant, or the name isn't found, the status counts as granted.
+            /// </summary>
+            private static bool IsOnlyMentioned(string effects, string statusName)
+            {
+                if (string.IsNullOrEmpty(effects))
+                {
+                    return false;
+                }
+
+                var target = $"[{statusName}]";
+                var found = false;
+                var index = effects.IndexOf(target, StringComparison.OrdinalIgnoreCase);
+
+                while (index >= 0)
+                {
+                    found = true;
+
+                    // Blank out other bracketed names so words inside them aren't read as verbs.
+                    var before = BracketedName.Replace(effects.Substring(0, index), "[]");
+                    var verb = StatusVerb.Matches(before).LastOrDefault()?.Value.ToLowerInvariant();
+
+                    if (verb == null || !MentionVerbs.Contains(verb))
+                    {
+                        return false;
+                    }
+
+                    index = effects.IndexOf(target, index + target.Length, StringComparison.OrdinalIgnoreCase);
+                }
+
+                return found;
+            }
+
+            private static readonly System.Text.RegularExpressions.Regex BracketedName =
+                new System.Text.RegularExpressions.Regex(@"\[[^\]]*\]");
+
+            private static readonly System.Text.RegularExpressions.Regex StatusVerb =
+                new System.Text.RegularExpressions.Regex(
+                    @"\b(grants?|casts?|causes?|triggers?|removes?|hasn't|has|haven't|have)(?![\w'])",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            private static readonly HashSet<string> MentionVerbs =
+                new HashSet<string> { "remove", "removes", "hasn't", "has", "haven't", "have" };
+
+            /// <summary>Adds the statuses a follow-up attack grants as "⮑" lines.</summary>
             public static void AppendOtherStatuses(SheetOthers other, FieldScope scope, List<string> lines, int depth)
             {
                 if (other.OtherStatuses == null || other.OtherStatuses.Count == 0 || depth > MaxStatusDepth)
@@ -2496,44 +2534,44 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
                 foreach (var root in subTree.Roots)
                 {
-                    subTree.AppendChildren(root, scope, lines, depth);
+                    subTree.AppendChildren(root, other.Effects, scope, lines, depth);
                 }
 
                 foreach (var source in other.OtherStatuses.Keys.ToList())
                 {
                     if (!subTree.IsExpanded(source))
                     {
-                        subTree.AppendChildren(source, scope, lines, depth);
+                        subTree.AppendChildren(source, null, scope, lines, depth);
                     }
                 }
             }
         }
 
-        /// <summary>What has been written into one field so far.</summary>
+        /// <summary>Decides what may be listed inside one field.</summary>
         private sealed class FieldScope
         {
-            private readonly HashSet<string> ancestors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private readonly ISet<string> ownFields;
 
-            public FieldScope(string fieldStatusName)
+            /// <param name="fieldStatusName">The field's own status, or null for a Chase field.</param>
+            /// <param name="ownFields">Statuses that have their own top-level field.</param>
+            public FieldScope(string fieldStatusName, ISet<string> ownFields)
             {
+                this.ownFields = ownFields;
+
                 if (fieldStatusName != null)
                 {
-                    ancestors.Add(fieldStatusName);
                     listed.Add(fieldStatusName);
                 }
             }
 
             public static string OtherKey(string otherName) => "other:" + otherName;
 
-            /// <summary>True if the status is the field's own status or one of the statuses above it in the chain, which would be a loop.</summary>
-            public bool IsAncestor(string statusName) => ancestors.Contains(statusName);
-
-            /// <summary>Records the name and returns false if the field already lists it.</summary>
-            public bool TryList(string key) => listed.Add(key);
-
-            public void Enter(string statusName) => ancestors.Add(statusName);
-            public void Leave(string statusName) => ancestors.Remove(statusName);
+            /// <summary>
+            /// Records the name and returns true if it should be listed: false if the field already
+            /// lists it, or if it's a status with its own field.
+            /// </summary>
+            public bool TryList(string key) => !ownFields.Contains(key) && listed.Add(key);
         }
 
         private string GetCharacterNameForCommands(string character) {
