@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -170,7 +171,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
                                 ParseRecordSpheres(data, headers);
                                 Console.WriteLine("Updated RSs");
                                 break;
-                            case "Record Board":
+                            case "Record Boards":
                                 Console.WriteLine("Started RBs");
                                 ParseRecordBoard(data, headers);
                                 Console.WriteLine("Updated RBs");
@@ -259,8 +260,8 @@ namespace ProjectNoctis.Domain.SheetDatabase
                         foreach (var characterBonus in board)
                         {
 
-                            ParseBoardBonus(characterBonus, characterStats, characterMisc);
-                            ParseBoardMotes(characterBonus, boardMotes);
+                            ParseBoardBonus(characterBonus, headers, characterStats, characterMisc);
+                            ParseBoardMotes(characterBonus, headers, boardMotes);
                         }
                     }
                     catch (Exception)
@@ -287,83 +288,49 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
         }
 
-        public void ParseBoardBonus(IList<object> board, Dictionary<string, int> bonusStats, List<string> misc)
+        public void ParseBoardBonus(IList<object> board, IList<object> headers, Dictionary<string, int> bonusStats, List<string> misc)
         {
+            var effect = GetStringValueFromHeader(board, headers, "Effect").Trim();
 
-            var stringStat = board[2].ToString();
-            if (stringStat.Contains("+"))
+            // Stat bonuses look like "ATK +10" or "Spellblade dam. +6%". A "?" means the value is unknown.
+            var statMatch = Regex.Match(effect, @"^([^+]+?)\s*\+(\d+|\?)%?$");
+
+            if (statMatch.Success)
             {
-                var statSplit = stringStat.Split("+");
-                var statName = statSplit[0];
-                var statValue = 0;
-            
-                if(!statSplit.Any(x => x.Contains("?")))
-                {
-                    statValue = Int32.Parse(new String(statSplit[1].Where(Char.IsDigit).ToArray()));
-                }               
+                // The trailing space matches the stat names parsed from the spheres, so the full dive can add them up.
+                var statName = statMatch.Groups[1].Value + " ";
+                Int32.TryParse(statMatch.Groups[2].Value, out var statValue);
 
-                if (bonusStats.ContainsKey(statName))
-                {
-                    bonusStats[statName] += statValue;
-                }
-                else
-                {
-                    bonusStats.Add(statName, statValue);
-                }
+                bonusStats[statName] = bonusStats.GetValueOrDefault(statName) + statValue;
+                return;
             }
-            else
+
+            // Other bonuses have a short name when the effect text is long.
+            var name = GetStringValueFromHeader(board, headers, "Name").Trim();
+            var bonus = name != "" ? name : effect;
+
+            if (bonus != "")
             {
-                misc.Add(stringStat);
+                misc.Add(bonus);
             }
         }
 
-        public void ParseBoardMotes(IList<object> board, Dictionary<string, int> motes)
+        public void ParseBoardMotes(IList<object> board, IList<object> headers, Dictionary<string, int> motes)
         {
-            var boardCount = board.Count();
-            if (motes.ContainsKey(board[4].ToString()))
-            {
-                motes[board[4].ToString()] += Int32.Parse(board[5].ToString());
-            }
-            else
-            {
-                motes.Add(board[4].ToString(), Int32.Parse(board[5].ToString()));
-            }
+            var moteHeaders = new[] { "Mote 1 Required", "Mote 2 Required", "Mote 3 Required", "Mote 4 Required", "Hero Mote Required" };
 
-            if (boardCount >= 8)
+            foreach (var moteHeader in moteHeaders)
             {
-                if (motes.ContainsKey(board[6].ToString()))
-                {
-                    motes[board[6].ToString()] += Int32.Parse(board[7].ToString());
-                }
-                else
-                {
-                    motes.Add(board[6].ToString(), Int32.Parse(board[7].ToString()));
-                }
-            }
-            if (boardCount >= 10)
-            {
-                if (motes.ContainsKey(board[8].ToString()))
-                {
-                    motes[board[8].ToString()] += Int32.Parse(board[9].ToString());
-                }
-                else
-                {
-                    motes.Add(board[8].ToString(), Int32.Parse(board[9].ToString()));
-                }
-            }
-            if (boardCount >= 12)
-            {
-                if (motes.ContainsKey(board[10].ToString()))
-                {
-                    motes[board[10].ToString()] += Int32.Parse(board[11].ToString());
-                }
-                else
-                {
-                    motes.Add(board[10].ToString(), Int32.Parse(board[11].ToString()));
-                }
-            }
+                var mote = GetStringValueFromHeader(board, headers, moteHeader);
 
+                // The amount is in the column to the right, which has no header.
+                var amountIndex = headers.IndexOf(moteHeader) + 1;
 
+                if (mote != "" && amountIndex < board.Count && Int32.TryParse(board[amountIndex].ToString(), out var amount))
+                {
+                    motes[mote] = motes.GetValueOrDefault(mote) + amount;
+                }
+            }
         }
 
         public void ParseRecordSpheres(IList<IList<object>> recordData, IList<object> headers)
@@ -381,7 +348,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
                     foreach (var recordSphere in character)
                     {
-                        ParseStatsFromSpheres(characterStats, characterMisc, recordSphere, 3, 7);
+                        ParseStatsFromSpheres(characterStats, characterMisc, recordSphere, 4, 8);
                     }
                     characters.Add(new SheetRecordSpheres
                     {
@@ -1306,9 +1273,9 @@ namespace ProjectNoctis.Domain.SheetDatabase
             this.Characters = characters;
         }
 
-        public Dictionary<string, int> ParseCharacterSkills(IList<Object> character, IList<object> headers)
+        public Dictionary<string, string> ParseCharacterSkills(IList<Object> character, IList<object> headers)
         {
-            var skills = new Dictionary<string, int>();
+            var skills = new Dictionary<string, string>();
 
             var skillList = new List<string>()
             {   "Black Magic", "White Magic", "Combat", "Support", "Celerity", "Summoning",
@@ -1319,14 +1286,15 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             foreach (var skill in skillList)
             {
-                var characterSkill = GetStringValueFromHeader(character, headers, skill);
+                // "3 (4)" means level 3, or 4 after the record dive. "(4)" means dive only.
+                var characterSkill = GetStringValueFromHeader(character, headers, skill).Trim();
                 if (characterSkill != "")
                 {
-                    if (Int32.Parse(characterSkill) == 5 && Constants.Constants.nightmareEnhancedSkills.Contains(skill))
+                    if (characterSkill == "5" && Constants.Constants.nightmareEnhancedSkills.Contains(skill))
                     {
                         characterSkill = "6";
                     }
-                    skills.Add(skill, Int32.Parse(characterSkill));
+                    skills.Add(skill, characterSkill);
                 }
             }
             return skills;
@@ -1345,7 +1313,9 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             foreach (var equipment in equipmentList)
             {
-                if (GetStringValueFromHeader(character, headers, equipment) == "Y")
+                // "(✓)" means the equipment is unlocked by the record dive.
+                var mark = GetStringValueFromHeader(character, headers, equipment);
+                if (mark == "✓" || mark == "(✓)")
                 {
                     equipments.Add(equipment);
                 }

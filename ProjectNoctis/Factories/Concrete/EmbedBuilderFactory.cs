@@ -150,11 +150,11 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
             var character = characterService.BuildBasicCharacterInfoByName(name);
 
-            var abilities = character.Info.Skills.OrderByDescending(x => x.Value).GroupBy(x => x.Value);
+            var abilities = character.Info.Skills.OrderByDescending(x => x.Value, StringComparer.Ordinal).GroupBy(x => x.Value);
 
-            var abilityList = abilities.Select(x => new KeyValuePair<int, string>(x.Key, $"{string.Join(",  ", x.Select(y => y.Key))}"));
+            var abilityList = abilities.Select(x => new KeyValuePair<string, string>(x.Key, $"{string.Join(",  ", x.Select(y => y.Key))}"));
 
-            var diveAbilities = character.DiveAbilities.Select(x => x.Replace(x.Substring(x.IndexOf("★") - 1, 6), String.Empty));
+            var diveAbilities = character.DiveAbilities;
 
             var nightMareDives = new List<string>();
 
@@ -209,7 +209,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             foreach (var abilityLevel in abilityList)
             {
                 embed.Fields.Add(new EmbedFieldBuilder()
-                { Name = $"{abilityLevel.Key}★ Ability Access", Value = abilityLevel.Value, IsInline = true });
+                { Name = $"{FormatSkillLevel(abilityLevel.Key)} Ability Access", Value = abilityLevel.Value, IsInline = true });
             }
 
             if (diveAbilities.Count() != 0)
@@ -228,6 +228,26 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
             return embed.Build();
 
+        }
+
+        // "3" -> "3★", "3 (4)" -> "3★ (4★ with Record Dive)", "(4)" -> "(4★ with Record Dive)"
+        private static string FormatSkillLevel(string level)
+        {
+            var parts = level.Split('(', ')');
+            var baseLevel = parts[0].Trim();
+            var labels = new List<string>();
+
+            if (baseLevel != "")
+            {
+                labels.Add($"{baseLevel}★");
+            }
+
+            if (parts.Length > 1)
+            {
+                labels.Add($"({parts[1].Trim()}★ with Record Dive)");
+            }
+
+            return string.Join(" ", labels);
         }
 
         public Embed BuildEmbedForAbilityBySchoolInformation(string school, string rank, string element)
@@ -2148,7 +2168,7 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
         public int CustomStatSorter(string stat)
         {
-            if (stat.ToLower().Contains("dam") || stat.ToLower().Contains("heal"))
+            if (stat.ToLower().Contains("dam") || stat.ToLower().Contains("heal") || stat.ToLower().Contains("cast speed"))
             {
                 return 0;
             }

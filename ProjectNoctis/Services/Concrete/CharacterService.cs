@@ -58,20 +58,11 @@ namespace ProjectNoctis.Services.Concrete
             {
                 foreach (var sphere in recordSphere.Misc)
                 {
-
-                    if (!sphere.Contains("Enable") && sphere.Contains("★") && Constants.Constants.skillList.Any(x => sphere.ToLower().Contains(x.ToLower())))
+                    // Skill unlocks look like "Equip White Magic 4★". Equipment unlocks have no star level
+                    // and are already part of the character's equipment.
+                    if (sphere.StartsWith("Equip ") && sphere.Contains("★"))
                     {
-                        abilitiesFromDive.Add(sphere);
-                    }
-
-                    if (sphere.ToLower().Contains("enable") && !sphere.Contains("★"))
-                    {
-                        character.Equipment.Add(sphere.Replace("Enable ", string.Empty));
-                    }
-
-                    if (sphere.Contains("★") && sphere.Contains("Enable"))
-                    {
-                        abilitiesFromDive.Add(string.Join(" 0★ -> ", sphere.Replace("Enable ", string.Empty).Split(" ")));
+                        abilitiesFromDive.Add(sphere.Substring("Equip ".Length));
                     }
                 }
             }

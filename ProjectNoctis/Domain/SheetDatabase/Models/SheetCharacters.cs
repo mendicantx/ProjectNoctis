@@ -21,7 +21,7 @@ namespace ProjectNoctis.Domain.SheetDatabase.Models
         public int BaseEva { get; set; }
         public int BaseSpd { get; set; }
         public List<string> Equipment { get; set; }
-        public Dictionary<string, int> Skills {get; set;}
+        public Dictionary<string, string> Skills {get; set;}
         public string CharacterImage { get
             {
                 var random = new Random();
