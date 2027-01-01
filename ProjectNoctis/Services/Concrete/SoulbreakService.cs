@@ -20,14 +20,16 @@ namespace ProjectNoctis.Services.Concrete
         public IZenithAbilityService zenithAbilityService;
         public IExtraAbilityService extraAbilityService;
         public ICrystalForceAbilityService crystalForceAbilityService;
+        public IEternalForceService eternalForceService;
 
-        public SoulbreakService(ISoulbreakRepository soulbreakRepository, IStatusRepository statusRepository, IZenithAbilityService zenithAbilityService, IExtraAbilityService extraAbilityService, ICrystalForceAbilityService crystalForceAbilityService)
+        public SoulbreakService(ISoulbreakRepository soulbreakRepository, IStatusRepository statusRepository, IZenithAbilityService zenithAbilityService, IExtraAbilityService extraAbilityService, ICrystalForceAbilityService crystalForceAbilityService, IEternalForceService eternalForceService)
         {
             this.soulbreakRepository = soulbreakRepository;
             this.statusRepository = statusRepository;
             this.zenithAbilityService = zenithAbilityService;
             this.extraAbilityService = extraAbilityService;
             this.crystalForceAbilityService = crystalForceAbilityService;
+            this.eternalForceService = eternalForceService;
         }
 
         public List<Soulbreak> BuildSoulbreakInfoFromCharNameAndTier(string tier, string character, int? index = null)
@@ -66,6 +68,7 @@ namespace ProjectNoctis.Services.Concrete
                 AddZenithAbilitiesToSoulbreak(newSoulbreak);
                 AddExtraAbilitiesToSoulbreak(newSoulbreak);
                 AddCrystalForceAbilitiesToSoulbreak(newSoulbreak);
+                AddEternalForcesToSoulbreak(newSoulbreak);
 
                 newSoulbreaks.Add(newSoulbreak);
 
@@ -340,6 +343,11 @@ namespace ProjectNoctis.Services.Concrete
         public void AddCrystalForceAbilitiesToSoulbreak(Soulbreak soulbreak)
         {
             soulbreak.CrystalForceAbilities = crystalForceAbilityService.BuildAbilityInfoBySoulbreakName(soulbreak.Info.Name);
+        }
+
+        public void AddEternalForcesToSoulbreak(Soulbreak soulbreak)
+        {
+            soulbreak.EternalForces = eternalForceService.BuildEternalForcesByCharacterAndSoulbreak(soulbreak.Info.Character, soulbreak.Info.Name);
         }
 
     }

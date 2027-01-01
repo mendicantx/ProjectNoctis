@@ -667,6 +667,24 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 embed.Title = $"{soulbreak.Info.Character}: {soulbreak.Info.Name}  {{{soulbreak.Info.Relic}}}";
                 embed.ThumbnailUrl = soulbreak.Info.SoulbreakImage;
 
+                if (soulbreak.IsEternal())
+                {
+                    // The Eternal Force is active from the start of battle, so it comes before the boost it lets you trigger.
+                    embedGroup.AddRange(BuildEternalForceEmbeds(soulbreak));
+
+                    if (!HasSheetValue(soulbreak.Info.Effects))
+                    {
+                        embed.Description = soulbreak.EternalForces.Count() == 0
+                            ? "Details not entered in the sheet yet."
+                            : "**Eternal Boost (when triggered):** details not entered in the sheet yet.";
+                        embedGroup.Add(embed.Build());
+                        embeds.Add(embedGroup);
+                        continue;
+                    }
+
+                    embed.Description = "**Eternal Boost: when triggered in battle**";
+                }
+
                 embed.Fields.Add(new EmbedFieldBuilder()
                 {
                     Name = "Effects",
@@ -744,9 +762,20 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                     IsInline = true
                 });
 
-                
-                
-                embed.Fields.AddRange(BuildStatusEmbedFields(soulbreak.SoulbreakStatuses, soulbreak.SoulbreakOthers));
+                if (soulbreak.IsEternal())
+                {
+                    if (HasSheetValue(soulbreak.Info.HoningEffects))
+                    {
+                        embed.AddField("Honing Effects", soulbreak.Info.HoningEffects, true);
+                    }
+
+                    if (soulbreak.EternalForces.Any(x => x.BoostIsOncePerBattle))
+                    {
+                        embed.AddField("Use Limit", "Once per battle", true);
+                    }
+                }
+
+                embed.Fields.AddRange(BuildStatusEmbedFields(soulbreak.SoulbreakStatuses, soulbreak.SoulbreakOthers, soulbreak.IsEternal()));
 
                 if (soulbreak.BraveCommands.Count() != 0 && tier != "brave")
                 {
@@ -833,6 +862,90 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
             }
 
             return embeds;
+        }
+
+        /// <summary>
+        /// Builds the cards for what an Eternal soul break gives from the start of battle: its lasting
+        /// effects and the abilities that take the place of Attack and Defend.
+        /// </summary>
+        private List<Embed> BuildEternalForceEmbeds(Soulbreak soulbreak)
+        {
+            var embeds = new List<Embed>();
+
+            foreach (var force in soulbreak.EternalForces)
+            {
+                var embed = new EmbedBuilder
+                {
+                    Title = $"{soulbreak.Info.Character}: {soulbreak.Info.Name}  {{{soulbreak.Info.Relic}}}",
+                    ThumbnailUrl = soulbreak.Info.SoulbreakImage,
+                    Description = "**Eternal Force: active from the start of battle**"
+                };
+
+                embed.AddField("Effects", ValueOrDash(force.Info.Effects));
+                embed.AddField("Force", ValueOrDash(force.Info.Force), true);
+                embed.AddField("EF Ver", ValueOrDash(force.Info.ForceVersion), true);
+                embed.AddField("Target", ValueOrDash(force.Info.Target), true);
+
+                embed.Fields.AddRange(BuildStatusEmbedFields(force.ForceStatuses, null, true));
+
+                foreach (var command in force.ReplacedCommands)
+                {
+                    embed.Fields.AddRange(BuildReplacedCommandFields(command));
+                }
+
+                embeds.AddRange(BuildWithOverflow(embed));
+            }
+
+            return embeds;
+        }
+
+        private List<EmbedFieldBuilder> BuildReplacedCommandFields(EternalForceCommand command)
+        {
+            var name = $":crossed_swords: Replaces {command.Replaces}: {command.Name}";
+
+            if (HasSheetValue(command.Uses))
+            {
+                name += $" (Uses: {command.Uses})";
+            }
+
+            var ability = command.Ability;
+
+            if (ability == null)
+            {
+                return BuildChunkedFields(name, $"{name} (cont.)", new List<string> { "Not in DB." });
+            }
+
+            var lines = new List<string> { ValueOrDash(ability.Effects) };
+            var details = BuildDetails(
+                true,
+                ("Element", ability.Element),
+                ("Type", ability.Type),
+                ("Target", ability.Target),
+                ("Multiplier", ability.Multiplier),
+                ("Cast Time", ability.Time),
+                ("SB Charge", ability.SB),
+                ("School", ability.School));
+
+            if (details.Length > 0)
+            {
+                lines.Add(details);
+            }
+
+            var fields = BuildChunkedFields(name, $"{name} (cont.)", lines);
+            fields.AddRange(BuildStatusEmbedFields(command.AbilityStatuses));
+
+            return fields;
+        }
+
+        // The sheet uses "-" for none and "?" for unknown.
+        private static bool HasSheetValue(string value)
+        {
+            return !string.IsNullOrWhiteSpace(value) && value != "-" && value != "?";
+        }
+
+        private static string ValueOrDash(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? "-" : value;
         }
 
         public IList<Embed> BuildZenithAbilityEmbeds(IList<ZenithAbility> zenithAbilities)
@@ -2201,8 +2314,10 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
         /// A status that has its own field is never nested in another field: effects such as
         /// "removed if the character hasn't [X]" mention X without granting it. Any other status is
         /// listed under every top-level status that grants it, but only once within a field.
+        ///
+        /// With includeNotes, each top-level status also shows the sheet's note about it, if it has one.
         /// </summary>
-        public List<EmbedFieldBuilder> BuildStatusEmbedFields(Dictionary<string, List<SheetStatus>> statuses, Dictionary<string, List<SheetOthers>> others)
+        public List<EmbedFieldBuilder> BuildStatusEmbedFields(Dictionary<string, List<SheetStatus>> statuses, Dictionary<string, List<SheetOthers>> others, bool includeNotes = false)
         {
             statuses ??= new Dictionary<string, List<SheetStatus>>();
             others ??= new Dictionary<string, List<SheetOthers>>();
@@ -2224,6 +2339,12 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
                 tree.MarkShown(status.Name);
 
                 var lines = new List<string> { !string.IsNullOrWhiteSpace(status.Effects) ? status.Effects : "Not in DB." };
+
+                if (includeNotes && HasSheetValue(status.Notes))
+                {
+                    lines.Add($"*{status.Notes}*");
+                }
+
                 tree.AppendChildren(status.Name, status.Effects, new FieldScope(status.Name, ownFields), lines, 1);
 
                 var time = !string.IsNullOrWhiteSpace(status.DefaultDuration) && status.DefaultDuration != "-" ? $": {status.DefaultDuration}" : string.Empty;
@@ -2394,17 +2515,19 @@ public class EmbedBuilderFactory : IEmbedBuilderFactory
 
         private static string BuildOtherDetails(SheetOthers other, bool boldLabels = true)
         {
-            var parts = new (string Label, string Value)[]
-            {
+            return BuildDetails(
+                boldLabels,
                 ("Element", other.Element),
                 ("Type", other.Type),
                 ("Target", other.Target),
                 ("Multiplier", other.Multiplier),
                 ("Cast Time", other.Time),
                 ("SB Charge", other.SB),
-                ("School", other.School)
-            };
+                ("School", other.School));
+        }
 
+        private static string BuildDetails(bool boldLabels, params (string Label, string Value)[] parts)
+        {
             return string.Join(" | ", parts
                 .Where(x => !string.IsNullOrWhiteSpace(x.Value) && x.Value != "-")
                 .Select(x => boldLabels ? $"**{x.Label}:** {x.Value}" : $"{x.Label}: {x.Value}"));

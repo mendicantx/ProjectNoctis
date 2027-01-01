@@ -10,6 +10,8 @@ namespace ProjectNoctis.Domain.Repository.Interfaces
     {
         SheetAbilities GetAbilityByName(string name);
 
+        SheetAbilities GetAbilityById(string id);
+
         List<SheetAbilities> GetHeroAbilityByCharacterName(string name);
 
         List<SheetAbilities> GetAbilitiesBySchoolRank(string school, string rank, string element = null);

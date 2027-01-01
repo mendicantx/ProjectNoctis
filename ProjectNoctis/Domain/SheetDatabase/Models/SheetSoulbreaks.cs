@@ -18,6 +18,7 @@ namespace ProjectNoctis.Domain.SheetDatabase.Models
         public string Effects { get; set; }
         public string Points { get; set; }
         public string SoulbreakBonus { get; set; }
+        public string HoningEffects { get; set; }
         public string Multiplier { get; set; }
         public string Formula { get; set; }
         public string Target { get; set; }

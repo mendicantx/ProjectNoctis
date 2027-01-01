@@ -12,6 +12,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
         List<SheetZenithAbilities> ZenithAbilities { get; set; }
         List<SheetExtraAbilities> ExtraAbilities { get; set; }
         List<SheetCrystalForceAbilities> CrystalForceAbilities { get; set; }
+        List<SheetEternalForces> EternalForces { get; set; }
         List<SheetBraves> Braves { get; set; }
         List<SheetBursts> Bursts { get; set; }
         List<SheetCharacters> Characters { get; set; }

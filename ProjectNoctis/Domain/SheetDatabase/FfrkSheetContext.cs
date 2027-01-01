@@ -24,6 +24,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
         public List<SheetZenithAbilities> ZenithAbilities { get; set; }
         public List<SheetExtraAbilities> ExtraAbilities { get; set; }
         public List<SheetCrystalForceAbilities> CrystalForceAbilities { get; set; }
+        public List<SheetEternalForces> EternalForces { get; set; } = new List<SheetEternalForces>();
         public List<SheetMagicites> Magicites { get; set; }
         public List<SheetSoulbreaks> Soulbreaks { get; set; }
         public List<SheetStatus> Statuses { get; set; }
@@ -205,6 +206,11 @@ namespace ProjectNoctis.Domain.SheetDatabase
                                 Console.WriteLine("Started Crystal Force Abilities");
                                 ParseCrystalForceAbilities(data, headers);
                                 Console.WriteLine("Updated Crystal Force Abilities");
+                                break;
+                            case "Eternal Force":
+                                Console.WriteLine("Started Eternal Forces");
+                                ParseEternalForces(data, headers);
+                                Console.WriteLine("Updated Eternal Forces");
                                 break;
                             default:
                                 break;
@@ -805,6 +811,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
                         DefaultDuration = GetStringValueFromHeader(status, headers, "Default Duration"),
                         Effects = GetStringValueFromHeader(status, headers, "Effects"),
                         ExclusiveStatus = GetStringValueFromHeader(status, headers, "Exclusive Status"),
+                        Notes = GetStringValueFromHeader(status, headers, "Notes"),
                         Name = GetStringValueFromHeader(status, headers, "Common Name"),
                         StatusId = GetStringValueFromHeader(status, headers, "ID")
                     });
@@ -841,6 +848,7 @@ namespace ProjectNoctis.Domain.SheetDatabase
                         Realm = Col("Realm"),
                         Relic = Col("Relic"),
                         SoulbreakBonus = Col("Mastery Bonus"),
+                        HoningEffects = Col("Honing Effects"),
                         SoulbreakVersion = Col("SB Ver"),
                         SoulbreakId = Col("ID"),
                         Target = Col("Target"),
@@ -1237,6 +1245,41 @@ namespace ProjectNoctis.Domain.SheetDatabase
 
             this.CrystalForceAbilities = abilities;
         }        
+
+        public void ParseEternalForces(IList<IList<object>> forceData, IList<object> headers)
+        {
+            var forces = new List<SheetEternalForces>();
+
+            foreach (var force in forceData)
+            {
+                string Col(string name) => GetStringValueFromHeader(force, headers, name);
+
+                if (Col("Name").Length == 0)
+                    continue;
+
+                forces.Add(new SheetEternalForces
+                {
+                    Character = Col("Character"),
+                    SoulbreakVersion = Col("SB Ver"),
+                    Name = Col("Name"),
+                    Force = Col("Force"),
+                    ForceVersion = Col("EF Ver"),
+                    Target = Col("Target"),
+                    Effects = Col("Effects"),
+                    ReplaceAttackName = Col("Replace Attack Name"),
+                    ReplaceAttackId = Col("Replace Attack ID"),
+                    ReplaceAttackUses = Col("Replace Attack Uses"),
+                    ReplaceDefendName = Col("Replace Defend Name"),
+                    ReplaceDefendId = Col("Replace Defend ID"),
+                    ReplaceDefendUses = Col("Replace Defend Uses"),
+                    JPName = Col("Name (JP)"),
+                    ID = Col("ID")
+                });
+            }
+
+            EternalForces = forces;
+        }
+
         public void ParseCharacters(IList<IList<object>> characterData, IList<Object> headers)
         {
             var characters = new List<SheetCharacters>();
