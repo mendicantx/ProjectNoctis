@@ -37,6 +37,12 @@ namespace ProjectNoctis.Domain.Repository.Concrete
             return ability;
         }
 
+        /// <summary>Returns the ability with exactly this ID, or null. Never falls back to a similar ability.</summary>
+        public SheetAbilities GetAbilityById(string id)
+        {
+            return dbContext.Abilities.FirstOrDefault(x => x.ID != string.Empty && x.ID == id);
+        }
+
         public List<SheetAbilities> GetHeroAbilityByCharacterName(string name)
         {
             var charNames = dbContext.Characters.Select(x => x.Name.ToLower());

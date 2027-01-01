@@ -12,5 +12,6 @@ namespace ProjectNoctis.Domain.SheetDatabase.Models
         public string StatusId { get; set; }
         public string DefaultDuration { get; set; }
         public string ExclusiveStatus { get; set; }
+        public string Notes { get; set; }
     }
 }
