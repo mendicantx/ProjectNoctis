@@ -27,14 +27,15 @@ This publishes a Release build for `linux-x64` into `publish/` and creates `rikk
 3. Extract over the bot's folder: `tar -xzf ~/rikku.tgz -C ~/rikku-net10`
 4. Start the bot in the same session: `sh ~/rikku-net10/start.sh`, then detach with Ctrl+A, D.
 
-Extracting over the folder is safe because the package never contains the server-only files below. `start.sh` changes into the bot's folder first, because the bot reads its files relative to the working directory.
+Extracting over the folder is safe because the package never contains the server-only files below. It does contain the PC's copy of `GoogleApiWrapper/credentials.json`, which replaces the server's copy. The PC and the server use the same credentials, so if you change them in one place, update the other before deploying. Don't share `rikku.tgz`, because those credentials are in it. `start.sh` changes into the bot's folder first, because the bot reads its files relative to the working directory.
 
 ### Files that live only on the server
 
 These are not in the repo or the package, so they must already be in `~/rikku-net10`:
 
-- `GoogleApiWrapper/credentials.json`: Google API client credentials.
 - `token.json/`: the stored Google OAuth token.
 - `UtilFiles/alias.txt` and `UtilFiles/settings.txt`: edited by the bot at runtime.
+
+`GoogleApiWrapper/credentials.json` (the Google API client credentials) is git-ignored, so a fresh clone needs a copy of it before packaging.
 
 The Discord bot token is hard-coded in `ProjectNoctis/Services/Concrete/BotServices/BotService.cs`, which is git-ignored. A fresh clone will not build without that file.
